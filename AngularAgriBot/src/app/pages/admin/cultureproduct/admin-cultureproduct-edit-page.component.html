@@ -1,0 +1,39 @@
+<section>
+  <h2>Edit CultureProduct</h2>
+  <p class="error" *ngIf="requestError">{{ requestError }}</p>
+  <p class="empty" *ngIf="isLoading">Loading...</p>
+
+  <div class="field-list" *ngIf="!isLoading">
+    <label class="field-row">
+      <span>Name</span>
+      <input type="text" [(ngModel)]="form.name" />
+    </label>
+
+    <label class="field-row">
+      <span>Description</span>
+      <input type="text" [(ngModel)]="form.description" />
+    </label>
+
+    <div class="field-row">
+      <span>Linked crops</span>
+      <div class="checkbox-list" *ngIf="crops.length; else noCrops">
+        <label *ngFor="let crop of crops">
+          <input
+            type="checkbox"
+            [checked]="form.cropIds.includes(crop.id)"
+            (change)="toggleCrop(crop.id, $any($event.target).checked)"
+          />
+          {{ crop.name }}
+        </label>
+      </div>
+      <ng-template #noCrops>
+        <p class="empty">No crops available.</p>
+      </ng-template>
+    </div>
+  </div>
+
+  <div class="actions" *ngIf="!isLoading">
+    <button class="btn primary" type="button" (click)="save()" [disabled]="isSaving">Save</button>
+    <button class="btn" type="button" (click)="cancel()">Cancel</button>
+  </div>
+</section>

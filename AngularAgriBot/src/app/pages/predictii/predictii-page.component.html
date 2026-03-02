@@ -1,0 +1,40 @@
+<section class="predict-form">
+  <h1>Prediction module</h1>
+  <p>Fill in the parameters to calculate an estimated yield.</p>
+
+  <form #f="ngForm">
+    <label>Crop type
+      <select name="crop" [(ngModel)]="crop" (ngModelChange)="calculate()">
+        <option value="Wheat">Wheat</option>
+        <option value="Corn">Corn</option>
+        <option value="Soy">Soy</option>
+      </select>
+    </label>
+
+    <label>Soil type
+      <select name="soil" [(ngModel)]="soil" (ngModelChange)="calculate()">
+        <option value="Loam">Loam</option>
+        <option value="Clay">Clay</option>
+        <option value="Sandy">Sandy</option>
+      </select>
+    </label>
+
+    <label>Area (ha)
+      <input type="number" name="area" [(ngModel)]="area" (ngModelChange)="calculate()" min="0.01" step="0.01" />
+    </label>
+
+    <label>Season
+      <select name="season" [(ngModel)]="season" (ngModelChange)="calculate()">
+        <option value="Spring">Spring</option>
+        <option value="Summer">Summer</option>
+        <option value="Autumn">Autumn</option>
+      </select>
+    </label>
+  </form>
+
+  <section class="result" *ngIf="result">
+    <h2>Result (placeholder)</h2>
+    <p><strong>Estimated yield forecast:</strong> {{ result.yieldEstimate }}</p>
+    <p class="notes">{{ result.notes }}</p>
+  </section>
+</section>

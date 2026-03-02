@@ -1,0 +1,11 @@
+.app-footer{background:linear-gradient(90deg,#eef2ff,#ecfeff);padding:18px;margin-top:24px;border-top:1px solid #dbeafe}
+.app-footer .container{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1200px;margin:0 auto}
+.app-footer nav{display:flex;gap:10px;flex-wrap:wrap}
+.app-footer a{color:#1e293b;text-decoration:none;padding:7px 10px;border-radius:10px;border:1px solid transparent;transition:all .2s ease}
+.app-footer a:hover{background:#fff;border-color:#93c5fd;box-shadow:0 8px 16px rgba(37,99,235,.12)}
+.app-footer a:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+.app-footer p{margin:0;color:#475569}
+
+@media (max-width: 760px){
+	.app-footer .container{flex-direction:column;align-items:flex-start}
+}

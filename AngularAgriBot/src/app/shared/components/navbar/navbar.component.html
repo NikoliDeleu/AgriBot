@@ -1,0 +1,15 @@
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <a class="brand" routerLink="/">
+    <img class="brand-logo" src="logo.png" alt="AgriBot logo" />
+    <span>AgriChat</span>
+  </a>
+
+  <div class="nav-links">
+    <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Home</a>
+    <a class="nav-link" routerLink="/predictii" routerLinkActive="active">Predictions</a>
+    <a class="nav-link" routerLink="/harta" routerLinkActive="active">Map</a>
+    <a class="nav-link" routerLink="/chatbot" routerLinkActive="active">Chatbot</a>
+    <a class="nav-link" routerLink="/about" routerLinkActive="active">About</a>
+    <a class="nav-link admin-link" routerLink="/admin" routerLinkActive="active">Admin</a>
+  </div>
+</nav>

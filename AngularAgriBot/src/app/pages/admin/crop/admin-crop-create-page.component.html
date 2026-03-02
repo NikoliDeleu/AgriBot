@@ -1,0 +1,87 @@
+<section>
+  <h2>Create Crop</h2>
+  <p class="error" *ngIf="requestError">{{ requestError }}</p>
+
+  <div class="field-list">
+    <label class="field-row">
+      <span>Name</span>
+      <input type="text" [(ngModel)]="form.name" />
+    </label>
+
+    <label class="field-row">
+      <span>Optimal soil type</span>
+      <select [(ngModel)]="form.optimalSoilType">
+        <option [ngValue]="0">Chernozem</option>
+        <option [ngValue]="1">Loam</option>
+        <option [ngValue]="2">Sandy</option>
+        <option [ngValue]="3">Clay</option>
+      </select>
+    </label>
+
+    <label class="field-row">
+      <span>Min temperature</span>
+      <input type="number" [(ngModel)]="form.minTemperature" />
+    </label>
+
+    <label class="field-row">
+      <span>Max temperature</span>
+      <input type="number" [(ngModel)]="form.maxTemperature" />
+    </label>
+
+    <label class="field-row">
+      <span>Avg yield per ha</span>
+      <input type="number" min="0" step="0.1" [(ngModel)]="form.avgYieldPerHa" />
+    </label>
+
+    <label class="field-row">
+      <span>Suitable season</span>
+      <select [(ngModel)]="form.suitableSeasonId">
+        <option [ngValue]="0">Winter</option>
+        <option [ngValue]="1">Spring</option>
+        <option [ngValue]="2">Summer</option>
+        <option [ngValue]="3">Autumn</option>
+      </select>
+    </label>
+
+    <div class="field-row">
+      <span>Linked cultures label</span>
+      <strong>Linked cultures</strong>
+    </div>
+
+    <div class="field-row">
+      <span>Add culture</span>
+      <div class="actions">
+        <select [(ngModel)]="selectedCultureId">
+          <option [ngValue]="null">Select culture...</option>
+          <option *ngFor="let culture of getAvailableCulturesToAdd()" [ngValue]="culture.id">{{ culture.name }}</option>
+        </select>
+        <button class="btn" type="button" (click)="addSelectedCulture()">Add</button>
+      </div>
+    </div>
+
+    <div class="field-row" *ngIf="selectedCultureIds.length">
+      <span>Remove culture</span>
+      <div class="actions">
+        <select [(ngModel)]="removeCultureId">
+          <option [ngValue]="null">Select culture to remove...</option>
+          <option *ngFor="let culture of getSelectedCultures()" [ngValue]="culture.id">{{ culture.name }}</option>
+        </select>
+        <button class="btn" type="button" (click)="removeSelectedCultureByDropdown()">Remove</button>
+      </div>
+    </div>
+
+    <div class="field-row" *ngIf="selectedCultureIds.length">
+      <span>Selected cultures</span>
+      <div class="actions">
+        <button class="btn" type="button" *ngFor="let cultureId of selectedCultureIds" (click)="removeSelectedCulture(cultureId)">
+          {{ getCultureName(cultureId) }} ×
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" type="button" (click)="save()" [disabled]="isSaving">Create</button>
+    <button class="btn" type="button" (click)="cancel()">Cancel</button>
+  </div>
+</section>

@@ -1,0 +1,45 @@
+<section>
+  <div class="list-header">
+    <h2>Crop list</h2>
+    <button class="btn primary" type="button" (click)="openCreate()">Create</button>
+  </div>
+
+  <p class="error" *ngIf="requestError">{{ requestError }}</p>
+  <p class="empty" *ngIf="isLoading">Loading...</p>
+  <div class="list-columns" *ngIf="!isLoading && crops.length">
+    <div class="columns-grid" style="--cols: 70px 1.2fr 1fr 110px 110px 130px 110px 1.3fr;">
+      <span class="cell">ID</span>
+      <span class="cell">Name</span>
+      <span class="cell">Soil type</span>
+      <span class="cell">Min temp</span>
+      <span class="cell">Max temp</span>
+      <span class="cell">Avg yield/ha</span>
+      <span class="cell">Season ID</span>
+      <span class="cell">Cultures</span>
+    </div>
+    <span class="columns-actions">Actions</span>
+  </div>
+
+  <ul class="entity-list" *ngIf="!isLoading && crops.length; else noCrops">
+    <li *ngFor="let crop of crops">
+      <button class="entity-grid" type="button" (click)="openEdit(crop.id)" style="--cols: 70px 1.2fr 1fr 110px 110px 130px 110px 1.3fr;">
+        <span class="cell">{{ crop.id }}</span>
+        <span class="cell">{{ crop.name }}</span>
+        <span class="cell">{{ getSoilTypeLabel(crop.optimalSoilType) }} (#{{ crop.optimalSoilType }})</span>
+        <span class="cell">{{ crop.minTemperature }}</span>
+        <span class="cell">{{ crop.maxTemperature }}</span>
+        <span class="cell">{{ crop.avgYieldPerHa }}</span>
+        <span class="cell">{{ crop.suitableSeasonId }}</span>
+        <span class="cell">{{ getCultureNamesForCrop(crop.id) }}</span>
+      </button>
+      <div class="actions">
+        <app-admin-edit-button (action)="openEdit(crop.id)"></app-admin-edit-button>
+        <app-admin-delete-button (action)="deleteCrop(crop.id)"></app-admin-delete-button>
+      </div>
+    </li>
+  </ul>
+
+  <ng-template #noCrops>
+    <p class="empty" *ngIf="!isLoading">No crops found.</p>
+  </ng-template>
+</section>

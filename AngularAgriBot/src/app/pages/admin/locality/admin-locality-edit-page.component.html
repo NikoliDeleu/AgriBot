@@ -1,0 +1,37 @@
+<section>
+  <h2>Edit Locality</h2>
+  <p class="error" *ngIf="requestError">{{ requestError }}</p>
+  <p class="empty" *ngIf="isLoading">Loading...</p>
+
+  <div class="field-list" *ngIf="!isLoading">
+    <label class="field-row">
+      <span>Name</span>
+      <input type="text" [(ngModel)]="form.name" />
+    </label>
+
+    <label class="field-row">
+      <span>Region</span>
+      <input type="text" [(ngModel)]="form.region" />
+    </label>
+
+    <label class="field-row">
+      <span>Latitude</span>
+      <input type="number" min="-90" max="90" step="0.0001" [(ngModel)]="form.latitude" />
+    </label>
+
+    <label class="field-row">
+      <span>Longitude</span>
+      <input type="number" min="-180" max="180" step="0.0001" [(ngModel)]="form.longitude" />
+    </label>
+
+    <label class="field-row">
+      <span>Average soil fertility</span>
+      <input type="number" min="0" max="100" step="0.1" [(ngModel)]="form.averageSoilFertility" />
+    </label>
+  </div>
+
+  <div class="actions" *ngIf="!isLoading">
+    <button class="btn primary" type="button" (click)="save()" [disabled]="isSaving">Save</button>
+    <button class="btn" type="button" (click)="cancel()">Cancel</button>
+  </div>
+</section>

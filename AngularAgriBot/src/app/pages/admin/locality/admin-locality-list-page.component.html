@@ -1,0 +1,41 @@
+<section>
+  <div class="list-header">
+    <h2>Locality list</h2>
+    <button class="btn primary" type="button" (click)="openCreate()">Create</button>
+  </div>
+
+  <p class="error" *ngIf="requestError">{{ requestError }}</p>
+  <p class="empty" *ngIf="isLoading">Loading...</p>
+  <div class="list-columns" *ngIf="!isLoading && items.length">
+    <div class="columns-grid" style="--cols: 70px 1.2fr 1.3fr 130px 130px 170px;">
+      <span class="cell">ID</span>
+      <span class="cell">Name</span>
+      <span class="cell">Region</span>
+      <span class="cell">Latitude</span>
+      <span class="cell">Longitude</span>
+      <span class="cell">Soil fertility</span>
+    </div>
+    <span class="columns-actions">Actions</span>
+  </div>
+
+  <ul class="entity-list" *ngIf="!isLoading && items.length; else noItems">
+    <li *ngFor="let item of items">
+      <button class="entity-grid" type="button" (click)="openEdit(item.id)" style="--cols: 70px 1.2fr 1.3fr 130px 130px 170px;">
+        <span class="cell">{{ item.id }}</span>
+        <span class="cell">{{ item.name }}</span>
+        <span class="cell">{{ item.region }}</span>
+        <span class="cell">{{ item.latitude }}</span>
+        <span class="cell">{{ item.longitude }}</span>
+        <span class="cell">{{ item.averageSoilFertility }}</span>
+      </button>
+      <div class="actions">
+        <app-admin-edit-button (action)="openEdit(item.id)"></app-admin-edit-button>
+        <app-admin-delete-button (action)="deleteItem(item.id)"></app-admin-delete-button>
+      </div>
+    </li>
+  </ul>
+
+  <ng-template #noItems>
+    <p class="empty" *ngIf="!isLoading">No localities found.</p>
+  </ng-template>
+</section>
