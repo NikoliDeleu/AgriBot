@@ -23,11 +23,19 @@
 
   <ItemGroup>
     <Compile Include="Controllers\AuthController.cs" />
+    <Compile Include="Controllers\CropRecommendationController.cs" />
     <Compile Include="Controllers\CropsController.cs" />
     <Compile Include="Controllers\CulturesController.cs" />
     <Compile Include="Controllers\LocalitiesController.cs" />
+    <Compile Include="Controllers\RegistrationController.cs" />
     <Compile Include="Controllers\SeasonsController.cs" />
+    <Compile Include="Controllers\UserHistoryController.cs" />
+    <Compile Include="Controllers\YieldPredictionController.cs" />
     <Compile Include="Services\AuthService.cs" />
+    <Compile Include="Services\CropRecommendationService.cs" />
+    <Compile Include="Services\RegistrationService.cs" />
+    <Compile Include="Services\UserHistoryService.cs" />
+    <Compile Include="Services\YieldPredictionService.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,124 @@
+.map-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.map-panel {
+  border: 1px solid #d6dde8;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 8px;
+  min-height: 620px;
+}
+
+.moldova-map {
+  width: 100%;
+  height: 100%;
+  min-height: 600px;
+}
+
+.moldova-map svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.right-panel {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 16px;
+}
+
+.request-form {
+  border: 1px solid #d6dde8;
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-height: 410px;
+}
+
+.request-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.request-form select,
+.request-form input {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 14px;
+}
+
+.request-form .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #b45309;
+  font-size: 13px;
+}
+
+.btn {
+  grid-column: 1 / -1;
+  border: 1px solid #1d4ed8;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.result-card {
+  border: 1px solid #d6dde8;
+  border-radius: 14px;
+  background: #ffffff;
+  padding: 14px;
+  min-height: 200px;
+}
+
+.result-card p {
+  margin: 6px 0;
+}
+
+.error {
+  margin: 8px 0;
+  color: #b91c1c;
+}
+
+.loading {
+  margin: 8px 0;
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .request-form {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .request-form {
+    grid-template-columns: 1fr;
+  }
+}

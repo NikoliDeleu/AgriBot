@@ -8,6 +8,9 @@ namespace AgriSense.API.DTOs.Admin
         public double MinTemperature { get; set; }
         public double MaxTemperature { get; set; }
         public double AvgYieldPerHa { get; set; }
+        public decimal SeedPricePerHectareMdl { get; set; }
+        public decimal ProductPricePerTonMdl { get; set; }
+        public double LikeabilityModifier { get; set; }
         public int SuitableSeasonId { get; set; }
     }
 
@@ -18,6 +21,9 @@ namespace AgriSense.API.DTOs.Admin
         public double MinTemperature { get; set; }
         public double MaxTemperature { get; set; }
         public double AvgYieldPerHa { get; set; }
+        public decimal SeedPricePerHectareMdl { get; set; }
+        public decimal ProductPricePerTonMdl { get; set; }
+        public double LikeabilityModifier { get; set; }
         public int SuitableSeasonId { get; set; }
     }
 
@@ -28,6 +34,9 @@ namespace AgriSense.API.DTOs.Admin
         public double MinTemperature { get; set; }
         public double MaxTemperature { get; set; }
         public double AvgYieldPerHa { get; set; }
+        public decimal SeedPricePerHectareMdl { get; set; }
+        public decimal ProductPricePerTonMdl { get; set; }
+        public double LikeabilityModifier { get; set; }
         public int SuitableSeasonId { get; set; }
     }
 }

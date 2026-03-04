@@ -213,6 +213,9 @@ namespace AgriSense.API.Migrations
                     b.Property<double>("AvgYieldPerHa")
                         .HasColumnType("float");
 
+                    b.Property<double>("LikeabilityModifier")
+                        .HasColumnType("float");
+
                     b.Property<double>("MaxTemperature")
                         .HasColumnType("float");
 
@@ -226,6 +229,14 @@ namespace AgriSense.API.Migrations
 
                     b.Property<int>("OptimalSoilType")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("ProductPricePerTonMdl")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("SeedPricePerHectareMdl")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int>("SuitableSeasonId")
                         .HasColumnType("int");
@@ -241,300 +252,390 @@ namespace AgriSense.API.Migrations
                         {
                             Id = 1,
                             AvgYieldPerHa = 4.5,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 25.0,
                             MinTemperature = 5.0,
                             Name = "Wheat",
                             OptimalSoilType = 1,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 2,
                             AvgYieldPerHa = 4.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 24.0,
                             MinTemperature = 6.0,
                             Name = "Barley",
                             OptimalSoilType = 1,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 3,
                             AvgYieldPerHa = 6.5,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = 10.0,
                             Name = "Corn",
                             OptimalSoilType = 1,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 4,
                             AvgYieldPerHa = 3.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = 8.0,
                             Name = "Sunflower",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 5,
                             AvgYieldPerHa = 3.2000000000000002,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 25.0,
                             MinTemperature = 5.0,
                             Name = "Rapeseed",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 6,
                             AvgYieldPerHa = 2.7999999999999998,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 28.0,
                             MinTemperature = 10.0,
                             Name = "Soybean",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 7,
                             AvgYieldPerHa = 2.5,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 22.0,
                             MinTemperature = 5.0,
                             Name = "Peas",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 8,
                             AvgYieldPerHa = 40.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 25.0,
                             MinTemperature = 6.0,
                             Name = "Sugar Beet",
                             OptimalSoilType = 1,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 9,
                             AvgYieldPerHa = 25.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 22.0,
                             MinTemperature = 7.0,
                             Name = "Potato",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 10,
                             AvgYieldPerHa = 30.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 24.0,
                             MinTemperature = 5.0,
                             Name = "Carrot",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 11,
                             AvgYieldPerHa = 20.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = -20.0,
                             Name = "Apple",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 3
                         },
                         new
                         {
                             Id = 12,
                             AvgYieldPerHa = 15.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 32.0,
                             MinTemperature = -18.0,
                             Name = "Plum",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 3
                         },
                         new
                         {
                             Id = 13,
                             AvgYieldPerHa = 12.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = -15.0,
                             Name = "Cherry",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 3
                         },
                         new
                         {
                             Id = 14,
                             AvgYieldPerHa = 18.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 28.0,
                             MinTemperature = 8.0,
                             Name = "Strawberry",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 15,
                             AvgYieldPerHa = 10.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 26.0,
                             MinTemperature = 5.0,
                             Name = "Raspberry",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 16,
                             AvgYieldPerHa = 35.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = 12.0,
                             Name = "Tomato",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 17,
                             AvgYieldPerHa = 28.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = 14.0,
                             Name = "Cucumber",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 18,
                             AvgYieldPerHa = 25.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 32.0,
                             MinTemperature = 15.0,
                             Name = "Pepper",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 19,
                             AvgYieldPerHa = 40.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 22.0,
                             MinTemperature = 5.0,
                             Name = "Cabbage",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 20,
                             AvgYieldPerHa = 30.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 35.0,
                             MinTemperature = 18.0,
                             Name = "Watermelon",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 21,
                             AvgYieldPerHa = 22.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 34.0,
                             MinTemperature = 18.0,
                             Name = "Melon",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 22,
                             AvgYieldPerHa = 25.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = 15.0,
                             Name = "Pumpkin",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 23,
                             AvgYieldPerHa = 8.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 28.0,
                             MinTemperature = 5.0,
                             Name = "Alfalfa",
                             OptimalSoilType = 1,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 24,
                             AvgYieldPerHa = 7.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 25.0,
                             MinTemperature = 6.0,
                             Name = "Clover",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 25,
                             AvgYieldPerHa = 2.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 25.0,
                             MinTemperature = 8.0,
                             Name = "Flax",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 26,
                             AvgYieldPerHa = 2.5,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 30.0,
                             MinTemperature = 10.0,
                             Name = "Hemp",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 27,
                             AvgYieldPerHa = 20.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 25.0,
                             MinTemperature = 8.0,
                             Name = "Onion",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 28,
                             AvgYieldPerHa = 10.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 24.0,
                             MinTemperature = 5.0,
                             Name = "Garlic",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 1
                         },
                         new
                         {
                             Id = 29,
                             AvgYieldPerHa = 8.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 28.0,
                             MinTemperature = -15.0,
                             Name = "Currant",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 3
                         },
                         new
                         {
                             Id = 30,
                             AvgYieldPerHa = 7.0,
+                            LikeabilityModifier = 0.0,
                             MaxTemperature = 26.0,
                             MinTemperature = -20.0,
                             Name = "Blueberry",
                             OptimalSoilType = 4,
+                            ProductPricePerTonMdl = 0m,
+                            SeedPricePerHectareMdl = 0m,
                             SuitableSeasonId = 3
                         });
                 });
@@ -714,41 +815,6 @@ namespace AgriSense.API.Migrations
                             CropsId = 30,
                             CulturesId = 8
                         });
-                });
-
-            modelBuilder.Entity("LandPlot", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<double>("AreaHectares")
-                        .HasColumnType("float");
-
-                    b.Property<double>("Latitude")
-                        .HasColumnType("float");
-
-                    b.Property<int>("LocalityId")
-                        .HasColumnType("int");
-
-                    b.Property<double>("Longitude")
-                        .HasColumnType("float");
-
-                    b.Property<int>("SoilType")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LocalityId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("LandPlots");
                 });
 
             modelBuilder.Entity("Locality", b =>
@@ -985,6 +1051,56 @@ namespace AgriSense.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UserHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("AdditionalData")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("RelatedId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RelatedType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserHistories");
+                });
+
             modelBuilder.Entity("YieldPrediction", b =>
                 {
                     b.Property<int>("Id")
@@ -1005,10 +1121,16 @@ namespace AgriSense.API.Migrations
                     b.Property<double>("EstimatedYield")
                         .HasColumnType("float");
 
-                    b.Property<int>("LandPlotId")
+                    b.Property<int>("LocalityId")
                         .HasColumnType("int");
 
                     b.Property<int>("SeasonId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("SeededAreaHectares")
+                        .HasColumnType("float");
+
+                    b.Property<int>("SoilTypeId")
                         .HasColumnType("int");
 
                     b.Property<Guid>("UserId")
@@ -1018,7 +1140,7 @@ namespace AgriSense.API.Migrations
 
                     b.HasIndex("CropId");
 
-                    b.HasIndex("LandPlotId");
+                    b.HasIndex("LocalityId");
 
                     b.HasIndex("SeasonId");
 
@@ -1091,21 +1213,13 @@ namespace AgriSense.API.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("LandPlot", b =>
+            modelBuilder.Entity("UserHistory", b =>
                 {
-                    b.HasOne("Locality", "Locality")
-                        .WithMany("LandPlots")
-                        .HasForeignKey("LocalityId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("User", "User")
-                        .WithMany("LandPlots")
+                        .WithMany("History")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Locality");
 
                     b.Navigation("User");
                 });
@@ -1115,19 +1229,19 @@ namespace AgriSense.API.Migrations
                     b.HasOne("Crop", "Crop")
                         .WithMany("YieldPredictions")
                         .HasForeignKey("CropId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("LandPlot", "LandPlot")
-                        .WithMany()
-                        .HasForeignKey("LandPlotId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.HasOne("Locality", "Locality")
+                        .WithMany("YieldPredictions")
+                        .HasForeignKey("LocalityId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Season", "Season")
                         .WithMany()
                         .HasForeignKey("SeasonId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("User", "User")
@@ -1138,7 +1252,7 @@ namespace AgriSense.API.Migrations
 
                     b.Navigation("Crop");
 
-                    b.Navigation("LandPlot");
+                    b.Navigation("Locality");
 
                     b.Navigation("Season");
 
@@ -1152,14 +1266,14 @@ namespace AgriSense.API.Migrations
 
             modelBuilder.Entity("Locality", b =>
                 {
-                    b.Navigation("LandPlots");
+                    b.Navigation("YieldPredictions");
                 });
 
             modelBuilder.Entity("User", b =>
                 {
                     b.Navigation("ChatMessages");
 
-                    b.Navigation("LandPlots");
+                    b.Navigation("History");
 
                     b.Navigation("YieldPredictions");
                 });

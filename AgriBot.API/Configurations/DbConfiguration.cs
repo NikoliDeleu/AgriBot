@@ -21,10 +21,6 @@ namespace AgriSense.API.Configurations
                 entity.Property(x => x.Role)
                     .HasConversion<int>();
 
-                entity.HasMany(x => x.LandPlots)
-                    .WithOne(x => x.User)
-                    .HasForeignKey(x => x.UserId);
-
                 entity.HasMany(x => x.YieldPredictions)
                     .WithOne(x => x.User)
                     .HasForeignKey(x => x.UserId);
@@ -32,6 +28,11 @@ namespace AgriSense.API.Configurations
                 entity.HasMany(x => x.ChatMessages)
                     .WithOne(x => x.User)
                     .HasForeignKey(x => x.UserId);
+
+                entity.HasMany(x => x.History)
+                    .WithOne(x => x.User)
+                    .HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
         public static void ConfigureLocality(ModelBuilder modelBuilder)
@@ -50,30 +51,8 @@ namespace AgriSense.API.Configurations
                 entity.Property(x => x.AverageSoilFertility)
                     .IsRequired();
 
-                entity.HasMany(x => x.LandPlots)
+                entity.HasMany(x => x.YieldPredictions)
                     .WithOne(x => x.Locality)
-                    .HasForeignKey(x => x.LocalityId);
-            });
-        }
-        public static void ConfigureLandPlot(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Entity<LandPlot>(entity =>
-            {
-                entity.HasKey(x => x.Id);
-
-                entity.Property(x => x.SoilType)
-                    .HasConversion<int>();
-
-                entity.Property(x => x.AreaHectares)
-                    .IsRequired();
-
-                entity.HasOne(x => x.User)
-                    .WithMany(x => x.LandPlots)
-                    .HasForeignKey(x => x.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(x => x.Locality)
-                    .WithMany(x => x.LandPlots)
                     .HasForeignKey(x => x.LocalityId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
@@ -90,6 +69,12 @@ namespace AgriSense.API.Configurations
 
                 entity.Property(x => x.OptimalSoilType)
                     .HasConversion<int>();
+
+                entity.Property(x => x.SeedPricePerHectareMdl)
+                    .HasPrecision(10, 2);
+
+                entity.Property(x => x.ProductPricePerTonMdl)
+                    .HasPrecision(10, 2);
 
                 entity.HasOne(x => x.SuitableSeason)
                     .WithMany()
@@ -124,23 +109,28 @@ namespace AgriSense.API.Configurations
             {
                 entity.HasKey(x => x.Id);
 
+                entity.Property(x => x.SoilTypeId)
+                    .IsRequired();
+
                 entity.HasOne(x => x.User)
                     .WithMany(x => x.YieldPredictions)
                     .HasForeignKey(x => x.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasOne(x => x.LandPlot)
-                    .WithMany()
-                    .HasForeignKey(x => x.LandPlotId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
                 entity.HasOne(x => x.Crop)
                     .WithMany(x => x.YieldPredictions)
-                    .HasForeignKey(x => x.CropId);
+                    .HasForeignKey(x => x.CropId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.Locality)
+                    .WithMany(x => x.YieldPredictions)
+                    .HasForeignKey(x => x.LocalityId)
+                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasOne(x => x.Season)
                     .WithMany()
-                    .HasForeignKey(x => x.SeasonId);
+                    .HasForeignKey(x => x.SeasonId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
         public static void ConfigureAiRecommendation(ModelBuilder modelBuilder)
@@ -199,6 +189,44 @@ namespace AgriSense.API.Configurations
 
                 entity.Property(x => x.Description)
                     .HasMaxLength(500);
+            });
+        }
+
+        public static void ConfigureUserHistory(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<UserHistory>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.ActionType)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.Property(x => x.Title)
+                    .IsRequired()
+                    .HasMaxLength(200);
+
+                entity.Property(x => x.Description)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.Property(x => x.RelatedType)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                entity.Property(x => x.AdditionalData)
+                    .HasMaxLength(2000);
+
+                entity.HasOne(x => x.User)
+                    .WithMany(x => x.History)
+                    .HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(x => x.UserId)
+                    .IsUnique(false);
+
+                entity.HasIndex(x => x.CreatedAt)
+                    .IsUnique(false);
             });
         }
     }

@@ -1,4 +1,101 @@
-<section>
-  <h1>Map</h1>
-  <p>Map view will go here.</p>
+<section class="map-page">
+  <h1>Map recommendations</h1>
+
+  @if (requestError) {
+    <p class="error">{{ requestError }}</p>
+  }
+
+  @if (isLoadingOptions) {
+    <p class="loading">Loading options...</p>
+  } @else {
+    <div class="layout">
+      <div class="map-panel" aria-label="Moldova map panel">
+        <div
+          #moldovaMapHost
+          class="moldova-map"
+          aria-label="Map of Moldova"
+          [innerHTML]="mapSvgMarkup"
+        ></div>
+      </div>
+
+      <div class="right-panel">
+        <form class="request-form" [formGroup]="form" (ngSubmit)="submit()">
+          <label>
+            Goal
+            <select formControlName="purpose">
+              @for (purpose of purposeOptions; track trackById($index, purpose)) {
+                <option [ngValue]="purpose.id">{{ purpose.label }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Region
+            <select formControlName="localityId" (change)="onLocalitySelectionChange()">
+              @for (locality of localities; track trackById($index, locality)) {
+                <option [ngValue]="locality.id">{{ locality.region }} - {{ locality.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Soil type
+            <select formControlName="soilTypeId">
+              @for (soil of soilOptions; track trackById($index, soil)) {
+                <option [ngValue]="soil.id">{{ soil.label }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Season
+            <select formControlName="seasonId">
+              @for (season of seasons; track trackById($index, season)) {
+                <option [ngValue]="season.id">{{ season.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label>
+            Area (ha)
+            <input type="number" min="0.01" step="0.01" formControlName="seededAreaHectares" />
+          </label>
+
+          <label>
+            Initial budget (MDL)
+            <input
+              type="number"
+              min="1"
+              step="1"
+              formControlName="budgetMdl"
+              [required]="isBudgetRequired"
+              [attr.aria-required]="isBudgetRequired"
+            />
+          </label>
+
+          @if (isBudgetRequired && form.controls.budgetMdl.invalid && form.controls.budgetMdl.touched) {
+            <p class="hint">Budget is required when goal is set to Profit.</p>
+          }
+
+          <button class="btn" type="submit" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Loading...' : 'Get recommendations' }}
+          </button>
+        </form>
+
+        <section class="result-card" aria-live="polite">
+          <h2>Result</h2>
+
+          @if (result) {
+            <p><strong>BEST</strong> - {{ formatOptions(result.bestOptions) }}</p>
+            <p><strong>NORMAL</strong> - {{ formatOptions(result.normalOptions) }}</p>
+            <p><strong>WORST</strong> - {{ formatOptions(result.worstOptions) }}</p>
+          } @else {
+            <p>BEST - -</p>
+            <p>NORMAL - -</p>
+            <p>WORST - -</p>
+          }
+        </section>
+      </div>
+    </div>
+  }
 </section>

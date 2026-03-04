@@ -3,7 +3,7 @@ import { Prediction } from '../models/prediction.model';
 
 @Injectable({ providedIn: 'root' })
 export class PredictionService {
-  private readonly storageKey = 'agrichat:predictions';
+  private readonly storageKey = 'agribot:predictions';
   private predictions: Prediction[] = this.load();
 
   getPredictions(): Prediction[] {

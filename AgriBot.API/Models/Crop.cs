@@ -13,6 +13,12 @@ public class Crop
 
     public double AvgYieldPerHa { get; set; }
 
+    public decimal SeedPricePerHectareMdl { get; set; }
+
+    public decimal ProductPricePerTonMdl { get; set; }
+
+    public double LikeabilityModifier { get; set; }
+
     public int SuitableSeasonId { get; set; }
     public Season SuitableSeason { get; set; } = null!;
 

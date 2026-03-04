@@ -12,10 +12,10 @@
     <label class="field-row">
       <span>Optimal soil type</span>
       <select [(ngModel)]="form.optimalSoilType">
-        <option [ngValue]="0">Chernozem</option>
-        <option [ngValue]="1">Loam</option>
+        <option [ngValue]="1">Chernozem</option>
         <option [ngValue]="2">Sandy</option>
         <option [ngValue]="3">Clay</option>
+        <option [ngValue]="4">Loamy</option>
       </select>
     </label>
 
@@ -32,6 +32,21 @@
     <label class="field-row">
       <span>Avg yield per ha</span>
       <input type="number" min="0" step="0.1" [(ngModel)]="form.avgYieldPerHa" />
+    </label>
+
+    <label class="field-row">
+      <span>Seed price per hectare (MDL)</span>
+      <input type="number" min="0" step="0.01" [(ngModel)]="form.seedPricePerHectareMdl" />
+    </label>
+
+    <label class="field-row">
+      <span>Product price per ton (MDL)</span>
+      <input type="number" min="0" step="0.01" [(ngModel)]="form.productPricePerTonMdl" />
+    </label>
+
+    <label class="field-row">
+      <span>Likeability modifier</span>
+      <input type="number" min="0" step="0.01" [(ngModel)]="form.likeabilityModifier" />
     </label>
 
     <label class="field-row">

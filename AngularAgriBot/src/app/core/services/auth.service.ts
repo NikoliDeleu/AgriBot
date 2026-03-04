@@ -1,12 +1,19 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { LoginRequestDto, LoginResponseDto, UserRole } from '../dto/auth.dto';
+import {
+  LoginRequestDto,
+  LoginResponseDto,
+  RegisterRequestDto,
+  RegisterResponseDto,
+  UserRole
+} from '../dto/auth.dto';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly baseUrl = `${environment.apiUrl}/auth`;
+  private readonly registrationUrl = `${environment.apiUrl}/registration`;
   private readonly tokenKey = 'agrisense_token';
   private readonly emailKey = 'agrisense_email';
   private readonly roleKey = 'agrisense_role';
@@ -16,11 +23,17 @@ export class AuthService {
   login(payload: LoginRequestDto): Observable<LoginResponseDto> {
     return this.http.post<LoginResponseDto>(`${this.baseUrl}/login`, payload).pipe(
       tap((response) => {
-        const normalizedRole = this.normalizeRole(response.role);
+        this.persistSession(response.token, response.email, response.role);
+      })
+    );
+  }
 
-        localStorage.setItem(this.tokenKey, response.token);
-        localStorage.setItem(this.emailKey, response.email);
-        localStorage.setItem(this.roleKey, String(normalizedRole ?? response.role));
+  register(payload: RegisterRequestDto): Observable<RegisterResponseDto> {
+    return this.http.post<RegisterResponseDto>(`${this.registrationUrl}/register`, payload).pipe(
+      tap((response) => {
+        if (response.success && response.token) {
+          this.persistSession(response.token, payload.email, UserRole.User);
+        }
       })
     );
   }
@@ -41,6 +54,22 @@ export class AuthService {
 
   getUserEmail(): string | null {
     return localStorage.getItem(this.emailKey);
+  }
+
+  getUserId(): string | null {
+    const payload = this.getTokenPayload();
+
+    if (!payload) {
+      return null;
+    }
+
+    const userIdClaim = payload['nameid'] ?? payload['NameIdentifier'] ?? payload['sub'];
+
+    if (typeof userIdClaim === 'string' && userIdClaim.trim()) {
+      return userIdClaim;
+    }
+
+    return null;
   }
 
   getRole(): UserRole | null {
@@ -85,5 +114,36 @@ export class AuthService {
 
   isAdminAuthenticated(): boolean {
     return this.isAuthenticated() && this.isAdmin();
+  }
+
+  private persistSession(token: string, email: string, role: unknown): void {
+    const normalizedRole = this.normalizeRole(role);
+
+    localStorage.setItem(this.tokenKey, token);
+    localStorage.setItem(this.emailKey, email);
+    localStorage.setItem(this.roleKey, String(normalizedRole ?? role));
+  }
+
+  private getTokenPayload(): Record<string, unknown> | null {
+    const token = this.getToken();
+
+    if (!token) {
+      return null;
+    }
+
+    const parts = token.split('.');
+    if (parts.length < 2) {
+      return null;
+    }
+
+    try {
+      const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const paddedPayload = payload.padEnd(Math.ceil(payload.length / 4) * 4, '=');
+      const decoded = atob(paddedPayload);
+      const parsed = JSON.parse(decoded) as Record<string, unknown>;
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
   }
 }

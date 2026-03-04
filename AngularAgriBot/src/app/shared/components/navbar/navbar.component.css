@@ -98,6 +98,26 @@
 	box-shadow:0 10px 22px rgba(30,58,138,.32);
 }
 
+.signout-link{
+	background:linear-gradient(135deg,#b91c1c,#991b1b);
+	color:#fff;
+	border:1px solid #7f1d1d;
+	cursor:pointer;
+	font:inherit;
+}
+
+.signout-link:hover{
+	background:linear-gradient(135deg,#b91c1c,#991b1b);
+	color:#fff;
+	border-color:#991b1b;
+	box-shadow:0 12px 22px rgba(153,27,27,.28);
+}
+
+.signout-link:focus-visible{
+	outline:2px solid #ef4444;
+	outline-offset:2px;
+}
+
 @media (max-width: 900px){
 	.navbar{justify-content:flex-start}
 }

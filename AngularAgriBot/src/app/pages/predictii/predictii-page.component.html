@@ -1,40 +1,52 @@
 <section class="predict-form">
   <h1>Prediction module</h1>
-  <p>Fill in the parameters to calculate an estimated yield.</p>
+  <p>Fill in the parameters to calculate approximate yield prediction.</p>
+  <p class="error" *ngIf="requestError">{{ requestError }}</p>
+  <p class="empty" *ngIf="isLoadingOptions">Loading options from database...</p>
 
-  <form #f="ngForm">
+  <form #f="ngForm" *ngIf="!isLoadingOptions">
     <label>Crop type
-      <select name="crop" [(ngModel)]="crop" (ngModelChange)="calculate()">
-        <option value="Wheat">Wheat</option>
-        <option value="Corn">Corn</option>
-        <option value="Soy">Soy</option>
+      <select name="crop" [(ngModel)]="cropId">
+        <option *ngFor="let crop of crops" [ngValue]="crop.id">{{ crop.name }}</option>
+      </select>
+    </label>
+
+    <label>Locality
+      <select name="locality" [(ngModel)]="localityId">
+        <option *ngFor="let locality of localities" [ngValue]="locality.id">{{ locality.name }}</option>
       </select>
     </label>
 
     <label>Soil type
-      <select name="soil" [(ngModel)]="soil" (ngModelChange)="calculate()">
-        <option value="Loam">Loam</option>
-        <option value="Clay">Clay</option>
-        <option value="Sandy">Sandy</option>
+      <select name="soil" [(ngModel)]="soilTypeId">
+        <option *ngFor="let soil of soilOptions" [ngValue]="soil.id">{{ soil.label }}</option>
       </select>
     </label>
 
     <label>Area (ha)
-      <input type="number" name="area" [(ngModel)]="area" (ngModelChange)="calculate()" min="0.01" step="0.01" />
+      <input type="number" name="area" [(ngModel)]="seededAreaHectares" min="0.01" step="0.01" />
     </label>
 
     <label>Season
-      <select name="season" [(ngModel)]="season" (ngModelChange)="calculate()">
-        <option value="Spring">Spring</option>
-        <option value="Summer">Summer</option>
-        <option value="Autumn">Autumn</option>
+      <select name="season" [(ngModel)]="seasonId">
+        <option *ngFor="let season of seasons" [ngValue]="season.id">{{ season.name }}</option>
       </select>
     </label>
+
+    <div class="actions">
+      <button class="btn primary" type="button" (click)="predict()" [disabled]="isPredicting">
+        {{ isPredicting ? 'Calculating...' : 'Predict yield' }}
+      </button>
+    </div>
   </form>
 
   <section class="result" *ngIf="result">
-    <h2>Result (placeholder)</h2>
-    <p><strong>Estimated yield forecast:</strong> {{ result.yieldEstimate }}</p>
-    <p class="notes">{{ result.notes }}</p>
+    <h2>Prediction result</h2>
+    <p><strong>Crop:</strong> {{ result.cropName }}</p>
+    <p><strong>Season:</strong> {{ result.seasonName }}</p>
+    <p><strong>Total estimated yield:</strong> {{ result.estimatedYieldTons | number:'1.2-2' }} tons</p>
+    <p><strong>Approximate yield per hectare:</strong> {{ getApproximateYieldPerHa() | number:'1.2-2' }} t/ha</p>
+    <p><strong>Confidence:</strong> {{ result.confidencePercent }}%</p>
+    <p class="notes">Calculated at: {{ result.createdAt | date:'medium' }}</p>
   </section>
 </section>

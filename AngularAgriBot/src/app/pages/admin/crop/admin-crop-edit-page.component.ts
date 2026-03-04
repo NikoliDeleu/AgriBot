@@ -28,10 +28,13 @@ export class AdminCropEditPageComponent implements OnInit {
 
   form: UpdateCropDto = {
     name: '',
-    optimalSoilType: 0,
+    optimalSoilType: 1,
     minTemperature: 0,
     maxTemperature: 0,
     avgYieldPerHa: 0,
+    seedPricePerHectareMdl: 0,
+    productPricePerTonMdl: 0,
+    likeabilityModifier: 0,
     suitableSeasonId: 0
   };
 
@@ -69,6 +72,9 @@ export class AdminCropEditPageComponent implements OnInit {
           minTemperature: crop.minTemperature,
           maxTemperature: crop.maxTemperature,
           avgYieldPerHa: crop.avgYieldPerHa,
+          seedPricePerHectareMdl: crop.seedPricePerHectareMdl,
+          productPricePerTonMdl: crop.productPricePerTonMdl,
+          likeabilityModifier: crop.likeabilityModifier,
           suitableSeasonId: crop.suitableSeasonId
         };
         this.cultures = cultures;

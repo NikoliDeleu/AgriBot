@@ -25,10 +25,13 @@ export class AdminCropCreatePageComponent implements OnInit {
 
   form: CreateCropDto = {
     name: '',
-    optimalSoilType: 0,
+    optimalSoilType: 1,
     minTemperature: 0,
     maxTemperature: 0,
     avgYieldPerHa: 0,
+    seedPricePerHectareMdl: 0,
+    productPricePerTonMdl: 0,
+    likeabilityModifier: 0,
     suitableSeasonId: 0
   };
 

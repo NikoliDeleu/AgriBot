@@ -3,7 +3,7 @@ import { Crop } from '../models/crop.model';
 
 @Injectable({ providedIn: 'root' })
 export class CropService {
-  private readonly storageKey = 'agrichat:crops';
+  private readonly storageKey = 'agribot:crops';
   private crops: Crop[] = this.load();
 
   getCrops(): Crop[] {

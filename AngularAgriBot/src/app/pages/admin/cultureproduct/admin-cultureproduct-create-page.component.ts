@@ -64,7 +64,7 @@ export class AdminCultureProductCreatePageComponent implements OnInit {
     this.adminApiService.createCulture({
       ...this.form,
       name: this.form.name.trim(),
-      description: this.form.description.trim(),
+      description: this.form.description?.trim() ? this.form.description.trim() : undefined,
       cropIds: [...this.form.cropIds]
     }).subscribe({
       next: () => {

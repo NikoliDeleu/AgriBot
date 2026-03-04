@@ -73,14 +73,14 @@ export class AdminCropListPageComponent implements OnInit {
 
   getSoilTypeLabel(soilType: number): string {
     switch (soilType) {
-      case 0:
-        return 'Chernozem';
       case 1:
-        return 'Loam';
+        return 'Chernozem';
       case 2:
-        return 'Sand';
+        return 'Sandy';
       case 3:
         return 'Clay';
+      case 4:
+        return 'Loamy';
       default:
         return 'Unknown';
     }

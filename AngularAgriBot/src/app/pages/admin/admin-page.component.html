@@ -1,43 +1,18 @@
-<ng-container *ngIf="isAuthenticated; else loginView">
-  <section class="admin-shell">
-    <aside class="admin-sidebar" aria-label="Admin sections">
-      <a routerLink="/admin/cultureproduct" routerLinkActive="active-link" class="sidebar-link">CultureProduct</a>
-      <a routerLink="/admin/crop" routerLinkActive="active-link" class="sidebar-link">Crop</a>
-      <a routerLink="/admin/locality" routerLinkActive="active-link" class="sidebar-link">Locality</a>
-    </aside>
+<section class="admin-shell">
+  <aside class="admin-sidebar" aria-label="Admin sections">
+    <a routerLink="/admin/cultureproduct" routerLinkActive="active-link" class="sidebar-link">CultureProduct</a>
+    <a routerLink="/admin/crop" routerLinkActive="active-link" class="sidebar-link">Crop</a>
+    <a routerLink="/admin/locality" routerLinkActive="active-link" class="sidebar-link">Locality</a>
+  </aside>
 
-    <section class="admin-page">
-      <header class="page-header">
-        <h1>Admin Page</h1>
-        <p>Manage CultureProduct, Crop and Locality.</p>
-      </header>
-
-      <div class="toolbar">
-        <button class="btn danger" type="button" (click)="logout()">Sign out</button>
-      </div>
-
-      <section class="admin-card full-width admin-content">
-        <router-outlet></router-outlet>
-      </section>
-    </section>
-  </section>
-</ng-container>
-
-<ng-template #loginView>
   <section class="admin-page">
     <header class="page-header">
       <h1>Admin Page</h1>
       <p>Manage CultureProduct, Crop and Locality.</p>
     </header>
 
-    <section class="login-card">
-      <h2>Admin sign in</h2>
-      <form class="login-form" (ngSubmit)="login()">
-        <input type="email" name="email" placeholder="Email" [(ngModel)]="loginEmail" />
-        <input type="password" name="password" placeholder="Password" [(ngModel)]="loginPassword" />
-        <button class="btn primary" type="submit" [disabled]="isLoading">Sign in</button>
-      </form>
-      <p class="error" *ngIf="loginError">{{ loginError }}</p>
+    <section class="admin-card full-width admin-content">
+      <router-outlet></router-outlet>
     </section>
   </section>
-</ng-template>
+</section>

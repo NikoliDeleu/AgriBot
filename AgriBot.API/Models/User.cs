@@ -9,7 +9,7 @@
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<LandPlot> LandPlots { get; set; } = new List<LandPlot>();
     public ICollection<YieldPrediction> YieldPredictions { get; set; } = new List<YieldPrediction>();
     public ICollection<ChatMessage> ChatMessages { get; set; } = new List<ChatMessage>();
+    public ICollection<UserHistory> History { get; set; } = new List<UserHistory>();
 }

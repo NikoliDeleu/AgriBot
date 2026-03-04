@@ -28,13 +28,13 @@ const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const requestUrl = req.url.toLowerCase();
-  const isAuthRequest = requestUrl.includes('/auth/');
+  const isAuthRequest = requestUrl.includes('/auth/') || requestUrl.includes('/registration/');
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401 && !isAuthRequest) {
         authService.logout();
-        router.navigate(['/admin']);
+        router.navigate(['/auth']);
       }
 
       return throwError(() => error);

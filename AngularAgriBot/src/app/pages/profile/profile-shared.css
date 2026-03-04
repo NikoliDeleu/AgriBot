@@ -1,0 +1,44 @@
+.history-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-card {
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #fff;
+  padding: 12px;
+}
+
+.history-meta {
+  margin: 0 0 6px;
+  color: #475569;
+  font-size: 0.88rem;
+}
+
+.history-title {
+  margin: 0 0 6px;
+  color: #0f172a;
+}
+
+.history-desc {
+  margin: 0;
+  color: #1e293b;
+}
+
+.history-tags {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.history-tag {
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+}

@@ -1,0 +1,20 @@
+<section>
+  <h2>My messages</h2>
+  <p class="error" *ngIf="requestError">{{ requestError }}</p>
+  <p class="empty" *ngIf="isLoading">Loading...</p>
+  <p class="empty" *ngIf="!isLoading && !requestError && !items.length">No messages found.</p>
+
+  <div class="history-view" *ngIf="!isLoading && !requestError && items.length">
+    <article class="history-card" *ngFor="let item of items">
+      <p class="history-meta">{{ item.createdAt | date:'medium' }} • {{ item.actionType }}</p>
+      <h3 class="history-title">{{ item.title }}</h3>
+      <p class="history-desc">{{ item.description }}</p>
+    </article>
+  </div>
+
+  <div class="actions" *ngIf="!requestError">
+    <button class="btn" type="button" (click)="previousPage()" [disabled]="pageNumber <= 1 || isLoading">Prev</button>
+    <span class="hint">Page {{ pageNumber }} • Total records: {{ totalCount }}</span>
+    <button class="btn" type="button" (click)="nextPage()" [disabled]="!canGoNext() || isLoading">Next</button>
+  </div>
+</section>

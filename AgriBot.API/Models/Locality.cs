@@ -10,5 +10,5 @@
 
     public double AverageSoilFertility { get; set; }
 
-    public ICollection<LandPlot> LandPlots { get; set; } = new List<LandPlot>();
+    public ICollection<YieldPrediction> YieldPredictions { get; set; } = new List<YieldPrediction>();
 }

@@ -1,0 +1,34 @@
+<section class="admin-shell">
+  <aside class="admin-sidebar" aria-label="Profile sections">
+    <a routerLink="/profile/map-recommendations" routerLinkActive="active-link" class="sidebar-link">
+      View my map recommendations
+    </a>
+    <a routerLink="/profile/predictions" routerLinkActive="active-link" class="sidebar-link">
+      View my predictions
+    </a>
+    <a routerLink="/profile/messages" routerLinkActive="active-link" class="sidebar-link">
+      View my messages
+    </a>
+  </aside>
+
+  <section class="admin-page">
+    <header class="page-header">
+      <h1>User Profile</h1>
+      <p>Your personal history from backend User History endpoints.</p>
+      <div class="actions">
+        <button class="btn danger" type="button" (click)="signOut()">Sign out</button>
+      </div>
+      @if (isLoadingUserInfo) {
+        <p class="hint">Loading user info...</p>
+      } @else if (userInfoError) {
+        <p class="error">{{ userInfoError }}</p>
+      } @else if (userInfo) {
+        <p class="hint">{{ userInfo.email || 'Unknown email' }} • Role: {{ userInfo.role || 'Unknown' }}</p>
+      }
+    </header>
+
+    <section class="admin-card full-width admin-content">
+      <router-outlet></router-outlet>
+    </section>
+  </section>
+</section>

@@ -5,6 +5,7 @@ import { HartaPageComponent } from './pages/harta/harta-page.component';
 import { ChatbotPageComponent } from './pages/chatbot/chatbot-page.component';
 import { AboutPageComponent } from './pages/about/about-page.component';
 import { AdminPageComponent } from './pages/admin/admin-page.component';
+import { AuthPageComponent } from './pages/auth/auth-page.component';
 import { AdminCultureProductListPageComponent } from './pages/admin/cultureproduct/admin-cultureproduct-list-page.component';
 import { AdminCultureProductCreateViewComponent } from './pages/admin/cultureproduct/admin-cultureproduct-create-view.component';
 import { AdminCultureProductEditPageComponent } from './pages/admin/cultureproduct/admin-cultureproduct-edit-page.component';
@@ -14,16 +15,36 @@ import { AdminCropEditViewComponent } from './pages/admin/crop/admin-crop-edit-v
 import { AdminLocalityListPageComponent } from './pages/admin/locality/admin-locality-list-page.component';
 import { AdminLocalityCreateViewComponent } from './pages/admin/locality/admin-locality-create-view.component';
 import { AdminLocalityEditViewComponent } from './pages/admin/locality/admin-locality-edit-view.component';
+import { ProfilePageComponent } from './pages/profile/profile-page.component';
+import { ProfileMapRecommendationsComponent } from './pages/profile/profile-map-recommendations.component';
+import { ProfilePredictionsComponent } from './pages/profile/profile-predictions.component';
+import { ProfileMessagesComponent } from './pages/profile/profile-messages.component';
+import { adminChildGuard, adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
-	{ path: '', component: HomePageComponent, pathMatch: 'full' },
-	{ path: 'predictii', component: PredictiiPageComponent },
-	{ path: 'harta', component: HartaPageComponent },
-	{ path: 'chatbot', component: ChatbotPageComponent },
-	{ path: 'about', component: AboutPageComponent },
+	{ path: '', pathMatch: 'full', redirectTo: 'auth' },
+	{ path: 'auth', component: AuthPageComponent, canActivate: [guestGuard] },
+	{ path: 'home', component: HomePageComponent, canActivate: [authGuard] },
+	{ path: 'predictii', component: PredictiiPageComponent, canActivate: [authGuard] },
+	{ path: 'harta', component: HartaPageComponent, canActivate: [authGuard] },
+	{ path: 'chatbot', component: ChatbotPageComponent, canActivate: [authGuard] },
+	{ path: 'about', component: AboutPageComponent, canActivate: [authGuard] },
+	{
+		path: 'profile',
+		component: ProfilePageComponent,
+		canActivate: [authGuard],
+		children: [
+			{ path: '', pathMatch: 'full', redirectTo: 'map-recommendations' },
+			{ path: 'map-recommendations', component: ProfileMapRecommendationsComponent },
+			{ path: 'predictions', component: ProfilePredictionsComponent },
+			{ path: 'messages', component: ProfileMessagesComponent }
+		]
+	},
 	{
 		path: 'admin',
 		component: AdminPageComponent,
+		canActivate: [adminGuard],
+		canActivateChild: [adminChildGuard],
 		children: [
 			{ path: '', pathMatch: 'full', redirectTo: 'cultureproduct' },
 			{ path: 'cultureproduct', component: AdminCultureProductListPageComponent },
@@ -37,5 +58,5 @@ export const routes: Routes = [
 			{ path: 'locality/edit/:id', component: AdminLocalityEditViewComponent }
 		]
 	},
-	{ path: '**', redirectTo: '' }
+	{ path: '**', redirectTo: 'auth' }
 ];

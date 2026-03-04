@@ -3,7 +3,7 @@ import { Region } from '../models/region.model';
 
 @Injectable({ providedIn: 'root' })
 export class RegionService {
-  private readonly storageKey = 'agrichat:regions';
+  private readonly storageKey = 'agribot:regions';
   private regions: Region[] = this.load();
 
   getRegions(): Region[] {

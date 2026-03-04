@@ -1,8 +1,8 @@
 export enum SoilType {
-  Chernozem = 0,
-  Loam = 1,
-  Sand = 2,
-  Clay = 3
+  Chernozem = 1,
+  Sandy = 2,
+  Clay = 3,
+  Loamy = 4
 }
 
 export interface CropDto {
@@ -12,6 +12,9 @@ export interface CropDto {
   minTemperature: number;
   maxTemperature: number;
   avgYieldPerHa: number;
+  seedPricePerHectareMdl: number;
+  productPricePerTonMdl: number;
+  likeabilityModifier: number;
   suitableSeasonId: number;
 }
 
@@ -21,6 +24,9 @@ export interface CreateCropDto {
   minTemperature: number;
   maxTemperature: number;
   avgYieldPerHa: number;
+  seedPricePerHectareMdl: number;
+  productPricePerTonMdl: number;
+  likeabilityModifier: number;
   suitableSeasonId: number;
 }
 

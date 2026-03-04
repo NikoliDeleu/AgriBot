@@ -14,6 +14,18 @@ export interface LoginResponseDto {
   role: UserRole;
 }
 
+export interface RegisterRequestDto {
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface RegisterResponseDto {
+  success: boolean;
+  message: string;
+  token: string | null;
+}
+
 export interface ApiErrorDto {
   message: string;
 }

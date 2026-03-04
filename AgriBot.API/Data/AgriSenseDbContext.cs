@@ -36,13 +36,13 @@ public class AgriSenseDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Locality> Localities => Set<Locality>();
-    public DbSet<LandPlot> LandPlots => Set<LandPlot>();
     public DbSet<Crop> Crops => Set<Crop>();
     public DbSet<Season> Seasons => Set<Season>();
     public DbSet<YieldPrediction> YieldPredictions => Set<YieldPrediction>();
     public DbSet<AiRecommendation> AiRecommendations => Set<AiRecommendation>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<Culture> Cultures => Set<Culture>();
+    public DbSet<UserHistory> UserHistories => Set<UserHistory>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -50,13 +50,13 @@ public class AgriSenseDbContext : DbContext
 
         DbConfiguration.ConfigureUser(modelBuilder);
         DbConfiguration.ConfigureLocality(modelBuilder);
-        DbConfiguration.ConfigureLandPlot(modelBuilder);
         DbConfiguration.ConfigureCrop(modelBuilder);
         DbConfiguration.ConfigureSeason(modelBuilder);
         DbConfiguration.ConfigureYieldPrediction(modelBuilder);
         DbConfiguration.ConfigureAiRecommendation(modelBuilder);
         DbConfiguration.ConfigureChatMessage(modelBuilder);
         DbConfiguration.ConfigureCulture(modelBuilder);
+        DbConfiguration.ConfigureUserHistory(modelBuilder);
 
         SeedData(modelBuilder);
     }

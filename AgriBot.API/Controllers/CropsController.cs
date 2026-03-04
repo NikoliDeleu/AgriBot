@@ -29,6 +29,9 @@ namespace AgriSense.API.Controllers
                 MinTemperature = c.MinTemperature,
                 MaxTemperature = c.MaxTemperature,
                 AvgYieldPerHa = c.AvgYieldPerHa,
+                SeedPricePerHectareMdl = c.SeedPricePerHectareMdl,
+                ProductPricePerTonMdl = c.ProductPricePerTonMdl,
+                LikeabilityModifier = c.LikeabilityModifier,
                 SuitableSeasonId = c.SuitableSeasonId
             });
 
@@ -50,6 +53,9 @@ namespace AgriSense.API.Controllers
                 MinTemperature = crop.MinTemperature,
                 MaxTemperature = crop.MaxTemperature,
                 AvgYieldPerHa = crop.AvgYieldPerHa,
+                SeedPricePerHectareMdl = crop.SeedPricePerHectareMdl,
+                ProductPricePerTonMdl = crop.ProductPricePerTonMdl,
+                LikeabilityModifier = crop.LikeabilityModifier,
                 SuitableSeasonId = crop.SuitableSeasonId
             };
 
@@ -66,6 +72,9 @@ namespace AgriSense.API.Controllers
                 MinTemperature = createDto.MinTemperature,
                 MaxTemperature = createDto.MaxTemperature,
                 AvgYieldPerHa = createDto.AvgYieldPerHa,
+                SeedPricePerHectareMdl = createDto.SeedPricePerHectareMdl,
+                ProductPricePerTonMdl = createDto.ProductPricePerTonMdl,
+                LikeabilityModifier = createDto.LikeabilityModifier,
                 SuitableSeasonId = createDto.SuitableSeasonId
             };
 
@@ -79,6 +88,9 @@ namespace AgriSense.API.Controllers
                 MinTemperature = createdCrop.MinTemperature,
                 MaxTemperature = createdCrop.MaxTemperature,
                 AvgYieldPerHa = createdCrop.AvgYieldPerHa,
+                SeedPricePerHectareMdl = createdCrop.SeedPricePerHectareMdl,
+                ProductPricePerTonMdl = createdCrop.ProductPricePerTonMdl,
+                LikeabilityModifier = createdCrop.LikeabilityModifier,
                 SuitableSeasonId = createdCrop.SuitableSeasonId
             };
 
@@ -100,6 +112,9 @@ namespace AgriSense.API.Controllers
             crop.MinTemperature = updateDto.MinTemperature;
             crop.MaxTemperature = updateDto.MaxTemperature;
             crop.AvgYieldPerHa = updateDto.AvgYieldPerHa;
+            crop.SeedPricePerHectareMdl = updateDto.SeedPricePerHectareMdl;
+            crop.ProductPricePerTonMdl = updateDto.ProductPricePerTonMdl;
+            crop.LikeabilityModifier = updateDto.LikeabilityModifier;
             crop.SuitableSeasonId = updateDto.SuitableSeasonId;
 
             var updatedCrop = await _repository.UpdateAsync(crop);
@@ -112,6 +127,9 @@ namespace AgriSense.API.Controllers
                 MinTemperature = updatedCrop.MinTemperature,
                 MaxTemperature = updatedCrop.MaxTemperature,
                 AvgYieldPerHa = updatedCrop.AvgYieldPerHa,
+                SeedPricePerHectareMdl = updatedCrop.SeedPricePerHectareMdl,
+                ProductPricePerTonMdl = updatedCrop.ProductPricePerTonMdl,
+                LikeabilityModifier = updatedCrop.LikeabilityModifier,
                 SuitableSeasonId = updatedCrop.SuitableSeasonId
             };
 
