@@ -11,11 +11,14 @@ namespace AgriSense.API.Extensions
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             services.AddScoped<ICultureRepository, CultureRepository>();
             services.AddScoped<ICropRepository, CropRepository>();
+            services.AddScoped<IPasswordHasher, PasswordHasher>();
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IRegistrationService, RegistrationService>();
             services.AddScoped<ICropRecommendationService, CropRecommendationService>();
             services.AddScoped<IYieldPredictionService, YieldPredictionService>();
             services.AddScoped<IUserHistoryService, UserHistoryService>();
+            services.AddScoped<IEmailService, EmailService>();
+            services.AddHostedService<EmailBackgroundService>();
 
             return services;
         }

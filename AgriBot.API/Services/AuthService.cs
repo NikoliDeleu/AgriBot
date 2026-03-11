@@ -11,27 +11,55 @@ namespace AgriSense.API.Services
     {
         private readonly AgriSenseDbContext _context;
         private readonly IConfiguration _configuration;
+        private readonly IPasswordHasher _passwordHasher;
+        private readonly ILogger<AuthService> _logger;
 
-        public AuthService(AgriSenseDbContext context, IConfiguration configuration)
+        public AuthService(
+            AgriSenseDbContext context, 
+            IConfiguration configuration,
+            IPasswordHasher passwordHasher,
+            ILogger<AuthService> logger)
         {
             _context = context;
             _configuration = configuration;
+            _passwordHasher = passwordHasher;
+            _logger = logger;
         }
 
         public async Task<string?> LoginAsync(string email, string password)
         {
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == email);
+            try
+            {
+                _logger.LogInformation("Login attempt for email: {Email}", email);
 
-            if (user == null || !VerifyPassword(password, user.PasswordHash))
+                var user = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email == email);
+
+                if (user == null)
+                {
+                    _logger.LogWarning("User not found: {Email}", email);
+                    return null;
+                }
+
+                if (!_passwordHasher.VerifyPassword(password, user.PasswordHash))
+                {
+                    _logger.LogWarning("Invalid password for user: {Email}", email);
+                    return null;
+                }
+
+                _logger.LogInformation("Login successful for user: {Email}", email);
+                return GenerateJwtToken(user);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during login for email: {Email}", email);
                 return null;
-
-            return GenerateJwtToken(user);
+            }
         }
 
         public bool VerifyPassword(string password, string passwordHash)
         {
-            return password == passwordHash;
+            return _passwordHasher.VerifyPassword(password, passwordHash);
         }
 
         private string GenerateJwtToken(User user)

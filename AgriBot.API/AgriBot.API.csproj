@@ -26,6 +26,7 @@
     <Compile Include="Controllers\CropRecommendationController.cs" />
     <Compile Include="Controllers\CropsController.cs" />
     <Compile Include="Controllers\CulturesController.cs" />
+    <Compile Include="Controllers\EmailSubscriptionController.cs" />
     <Compile Include="Controllers\LocalitiesController.cs" />
     <Compile Include="Controllers\RegistrationController.cs" />
     <Compile Include="Controllers\SeasonsController.cs" />
@@ -33,12 +34,16 @@
     <Compile Include="Controllers\YieldPredictionController.cs" />
     <Compile Include="Services\AuthService.cs" />
     <Compile Include="Services\CropRecommendationService.cs" />
+    <Compile Include="Services\EmailBackgroundService.cs" />
+    <Compile Include="Services\EmailService.cs" />
+    <Compile Include="Services\PasswordHasher.cs" />
     <Compile Include="Services\RegistrationService.cs" />
     <Compile Include="Services\UserHistoryService.cs" />
     <Compile Include="Services\YieldPredictionService.cs" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
@@ -52,6 +57,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.15.0" />
+    <PackageReference Include="SendGrid" Version="9.29.3" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.15.0" />
   </ItemGroup>

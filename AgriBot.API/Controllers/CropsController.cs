@@ -5,9 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AgriSense.API.Controllers
 {
-    [Route("api/admin/[controller]")]
+    [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
     public class CropsController : ControllerBase
     {
         private readonly ICropRepository _repository;
@@ -63,6 +62,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<CropDto>> Create([FromBody] CreateCropDto createDto)
         {
             var crop = new Crop
@@ -98,6 +98,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<CropDto>> Update(int id, [FromBody] UpdateCropDto updateDto)
         {
             if (!await _repository.ExistsAsync(id))
@@ -137,6 +138,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> Delete(int id)
         {
             var result = await _repository.DeleteAsync(id);
@@ -147,6 +149,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPost("{cropId}/cultures/{cultureId}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> AssignCulture(int cropId, int cultureId)
         {
             var result = await _repository.AssignCultureAsync(cropId, cultureId);
@@ -157,6 +160,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpDelete("{cropId}/cultures/{cultureId}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> RemoveCulture(int cropId, int cultureId)
         {
             var result = await _repository.RemoveCultureAsync(cropId, cultureId);

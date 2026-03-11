@@ -5,9 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AgriSense.API.Controllers
 {
-    [Route("api/admin/[controller]")]
+    [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
     public class SeasonsController : ControllerBase
     {
         private readonly IRepository<Season> _repository;
@@ -49,6 +48,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<SeasonDto>> Create([FromBody] CreateSeasonDto createDto)
         {
             var season = new Season
@@ -70,6 +70,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<SeasonDto>> Update(int id, [FromBody] UpdateSeasonDto updateDto)
         {
             if (!await _repository.ExistsAsync(id))
@@ -95,6 +96,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> Delete(int id)
         {
             var result = await _repository.DeleteAsync(id);

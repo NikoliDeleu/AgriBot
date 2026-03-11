@@ -190,3 +190,9 @@ healthchecksdb
 .angular/
 .angular/cache/
 *.tsbuildinfo
+
+
+# Secrets folder - API keys and sensitive data
+secrets/
+
+docs/

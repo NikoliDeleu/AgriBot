@@ -43,6 +43,7 @@ public class AgriSenseDbContext : DbContext
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<Culture> Cultures => Set<Culture>();
     public DbSet<UserHistory> UserHistories => Set<UserHistory>();
+    public DbSet<EmailNotificationJob> EmailNotificationJobs => Set<EmailNotificationJob>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -57,19 +58,24 @@ public class AgriSenseDbContext : DbContext
         DbConfiguration.ConfigureChatMessage(modelBuilder);
         DbConfiguration.ConfigureCulture(modelBuilder);
         DbConfiguration.ConfigureUserHistory(modelBuilder);
+        DbConfiguration.ConfigureEmailNotificationJob(modelBuilder);
 
         SeedData(modelBuilder);
     }
 
     private void SeedData(ModelBuilder modelBuilder)
     {
-        // Seed admin user
+        // Seed admin user with hashed password
         var adminId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        
+        // Hash the admin password using BCrypt
+        var adminPasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!@", workFactor: 12);
+        
         modelBuilder.Entity<User>().HasData(new User
         {
             Id = adminId,
             Email = "admin@agrisense.com",
-            PasswordHash = "Admin123!",
+            PasswordHash = adminPasswordHash,
             Role = UserRole.Admin,
             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         });

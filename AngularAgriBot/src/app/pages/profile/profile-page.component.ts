@@ -11,7 +11,7 @@ import { AuthService } from '../../core/services/auth.service';
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './profile-page.component.html',
-  styleUrls: ['../admin/admin-page.component.css', '../admin/admin-shared.css']
+  styleUrls: ['../admin/admin-page.component.css', '../admin/admin-shared.css', './profile-shared.css']
 })
 export class ProfilePageComponent implements OnInit {
   userInfo: CurrentUserInfoDto | null = null;

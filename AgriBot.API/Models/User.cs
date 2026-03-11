@@ -6,6 +6,8 @@
     public string PasswordHash { get; set; } = null!;
 
     public UserRole Role { get; set; }
+    
+    public bool IsSubscribedToNotifications { get; set; } = false;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

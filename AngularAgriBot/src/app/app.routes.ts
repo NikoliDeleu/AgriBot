@@ -19,6 +19,7 @@ import { ProfilePageComponent } from './pages/profile/profile-page.component';
 import { ProfileMapRecommendationsComponent } from './pages/profile/profile-map-recommendations.component';
 import { ProfilePredictionsComponent } from './pages/profile/profile-predictions.component';
 import { ProfileMessagesComponent } from './pages/profile/profile-messages.component';
+import { ProfileOptionsComponent } from './pages/profile/profile-options.component';
 import { adminChildGuard, adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
@@ -37,7 +38,8 @@ export const routes: Routes = [
 			{ path: '', pathMatch: 'full', redirectTo: 'map-recommendations' },
 			{ path: 'map-recommendations', component: ProfileMapRecommendationsComponent },
 			{ path: 'predictions', component: ProfilePredictionsComponent },
-			{ path: 'messages', component: ProfileMessagesComponent }
+			{ path: 'messages', component: ProfileMessagesComponent },
+			{ path: 'options', component: ProfileOptionsComponent }
 		]
 	},
 	{

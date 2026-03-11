@@ -59,7 +59,7 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
   });
 
   private readonly baseRegionFill = '#dde5ef';
-  private readonly activeRegionFill = '#3b82f6';
+  private readonly activeRegionFill = '#16a34a';
   private mapPathElements: SVGPathElement[] = [];
   private readonly maxMapCacheRetries = 10;
   private readonly localityIdToSvgId: Record<number, string> = {

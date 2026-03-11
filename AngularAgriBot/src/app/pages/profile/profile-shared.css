@@ -42,3 +42,22 @@
   color: #1d4ed8;
   font-size: 0.82rem;
 }
+
+.profile-options {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #dbeafe;
+}
+
+.profile-options-title {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.profile-option-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #1e293b;
+}

@@ -6,9 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AgriSense.API.Controllers
 {
-    [Route("api/admin/[controller]")]
+    [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
     public class CulturesController : ControllerBase
     {
         private readonly ICultureRepository _repository;
@@ -66,6 +65,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<CultureDto>> Create([FromBody] CreateCultureDto createDto)
         {
             try
@@ -95,6 +95,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<CultureDto>> Update(int id, [FromBody] UpdateCultureDto updateDto)
         {
             try
@@ -132,6 +133,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> Delete(int id)
         {
             try

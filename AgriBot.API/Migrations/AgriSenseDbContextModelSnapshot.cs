@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace AgriSense.API.Migrations
+namespace AgriBot.API.Migrations
 {
     [DbContext(typeof(AgriSenseDbContext))]
     partial class AgriSenseDbContextModelSnapshot : ModelSnapshot
@@ -133,6 +133,55 @@ namespace AgriSense.API.Migrations
                             Description = "Crops grown for fiber production, such as flax and hemp.",
                             Name = "Technical Fiber Crops"
                         });
+                });
+
+            modelBuilder.Entity("AgriSense.API.Models.EmailNotificationJob", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EmailTo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsSent")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("ScheduledFor")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsSent");
+
+                    b.HasIndex("ScheduledFor");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EmailNotificationJobs");
                 });
 
             modelBuilder.Entity("AiRecommendation", b =>
@@ -1026,6 +1075,9 @@ namespace AgriSense.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("IsSubscribedToNotifications")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1046,7 +1098,8 @@ namespace AgriSense.API.Migrations
                             Id = new Guid("00000000-0000-0000-0000-000000000001"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@agrisense.com",
-                            PasswordHash = "Admin123!",
+                            IsSubscribedToNotifications = false,
+                            PasswordHash = "$2a$12$L1ujbIuJjalqYmblVlgireCpQt1EG.4DzITMsvZ.pHkc0VVTD86fq",
                             Role = 1
                         });
                 });
@@ -1147,6 +1200,17 @@ namespace AgriSense.API.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("YieldPredictions");
+                });
+
+            modelBuilder.Entity("AgriSense.API.Models.EmailNotificationJob", b =>
+                {
+                    b.HasOne("User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("AiRecommendation", b =>

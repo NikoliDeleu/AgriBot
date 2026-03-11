@@ -5,9 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AgriSense.API.Controllers
 {
-    [Route("api/admin/[controller]")]
+    [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = "Admin")]
     public class LocalitiesController : ControllerBase
     {
         private readonly IRepository<Locality> _repository;
@@ -55,6 +54,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<LocalityDto>> Create([FromBody] CreateLocalityDto createDto)
         {
             var locality = new Locality
@@ -82,6 +82,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<LocalityDto>> Update(int id, [FromBody] UpdateLocalityDto updateDto)
         {
             if (!await _repository.ExistsAsync(id))
@@ -113,6 +114,7 @@ namespace AgriSense.API.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult> Delete(int id)
         {
             var result = await _repository.DeleteAsync(id);

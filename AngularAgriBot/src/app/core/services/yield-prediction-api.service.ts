@@ -10,43 +10,31 @@ import { YieldPredictionRequestDto, YieldPredictionResponseDto } from '../dto/yi
 @Injectable({ providedIn: 'root' })
 export class YieldPredictionApiService {
   private readonly baseUrl = environment.apiUrl;
+  private readonly legacyBaseUrl = `${environment.apiUrl}/admin`;
 
   constructor(private readonly http: HttpClient) {}
 
   getCrops(): Observable<CropDto[]> {
-    return this.requestFirstSuccessful<CropDto[]>([
-      `${this.baseUrl}/crops`,
-      `${this.baseUrl}/admin/crops`
-    ]);
+    return this.http.get<CropDto[]>(`${this.baseUrl}/crops`).pipe(
+      catchError(() => this.http.get<CropDto[]>(`${this.legacyBaseUrl}/crops`))
+    );
   }
 
   getLocalities(): Observable<LocalityDto[]> {
-    return this.requestFirstSuccessful<LocalityDto[]>([
-      `${this.baseUrl}/localities`,
-      `${this.baseUrl}/admin/localities`
-    ]);
+    return this.http.get<LocalityDto[]>(`${this.baseUrl}/localities`).pipe(
+      catchError(() => this.http.get<LocalityDto[]>(`${this.legacyBaseUrl}/localities`))
+    );
   }
 
   getSeasons(): Observable<SeasonDto[]> {
-    return this.requestFirstSuccessful<SeasonDto[]>([
-      `${this.baseUrl}/seasons`,
-      `${this.baseUrl}/admin/seasons`
-    ]);
+    return this.http.get<SeasonDto[]>(`${this.baseUrl}/seasons`).pipe(
+      catchError(() => this.http.get<SeasonDto[]>(`${this.legacyBaseUrl}/seasons`))
+    );
   }
 
   predict(payload: YieldPredictionRequestDto): Observable<YieldPredictionResponseDto> {
-    return this.http.post<YieldPredictionResponseDto>(`${this.baseUrl}/yieldprediction/predict`, payload);
-  }
-
-  private requestFirstSuccessful<T>(urls: string[]): Observable<T> {
-    const [url, ...rest] = urls;
-
-    if (!url) {
-      throw new Error('No endpoints available for request.');
-    }
-
-    return this.http.get<T>(url).pipe(
-      catchError(() => this.requestFirstSuccessful<T>(rest))
+    return this.http.post<YieldPredictionResponseDto>(`${this.baseUrl}/yieldprediction`, payload).pipe(
+      catchError(() => this.http.post<YieldPredictionResponseDto>(`${this.baseUrl}/yieldprediction/predict`, payload))
     );
   }
 }

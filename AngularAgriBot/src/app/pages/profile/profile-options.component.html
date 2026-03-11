@@ -1,0 +1,22 @@
+<section>
+  <h2>Options</h2>
+
+  <label class="profile-option-item" for="subscribed-toggle">
+    <input
+      id="subscribed-toggle"
+      type="checkbox"
+      [checked]="isSubscribed"
+      [disabled]="isLoadingSubscription"
+      (change)="onSubscriptionToggle($event)"
+    />
+    <span>subscribed</span>
+  </label>
+
+  @if (isLoadingSubscription) {
+    <p class="hint">Updating subscription...</p>
+  } @else if (subscriptionError) {
+    <p class="error">{{ subscriptionError }}</p>
+  } @else if (subscriptionMessage) {
+    <p class="hint">{{ subscriptionMessage }}</p>
+  }
+</section>

@@ -21,3 +21,8 @@ export interface CurrentUserInfoDto {
   email: string | null;
   role: string | null;
 }
+
+export interface NotificationSubscriptionStatusDto {
+  isSubscribed: boolean;
+  message: string;
+}

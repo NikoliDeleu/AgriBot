@@ -13,57 +13,83 @@ namespace AgriSense.API.Services
     {
         private readonly AgriSenseDbContext _context;
         private readonly IConfiguration _configuration;
+        private readonly IPasswordHasher _passwordHasher;
+        private readonly ILogger<RegistrationService> _logger;
 
-        public RegistrationService(AgriSenseDbContext context, IConfiguration configuration)
+        public RegistrationService(
+            AgriSenseDbContext context, 
+            IConfiguration configuration,
+            IPasswordHasher passwordHasher,
+            ILogger<RegistrationService> logger)
         {
             _context = context;
             _configuration = configuration;
+            _passwordHasher = passwordHasher;
+            _logger = logger;
         }
 
         public async Task<(bool success, string message, string? token)> RegisterAsync(RegisterRequestDto request)
         {
-            if (request == null)
-                return (false, "Request body is required", null);
-
-            if (string.IsNullOrWhiteSpace(request.Email))
-                return (false, "Email is required", null);
-
-            if (string.IsNullOrWhiteSpace(request.Password))
-                return (false, "Password is required", null);
-
-            if (string.IsNullOrWhiteSpace(request.ConfirmPassword))
-                return (false, "Confirm password is required", null);
-
-            if (!IsValidEmail(request.Email))
-                return (false, "Invalid email format", null);
-
-            if (request.Password != request.ConfirmPassword)
-                return (false, "Passwords do not match", null);
-
-            if (!IsValidPassword(request.Password))
-                return (false, "Password must be at least 8 characters and contain uppercase, lowercase, number, and special character", null);
-
-            var existingUser = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == request.Email);
-
-            if (existingUser != null)
-                return (false, "Email already registered", null);
-
-            var newUser = new User
+            try
             {
-                Id = Guid.NewGuid(),
-                Email = request.Email,
-                PasswordHash = request.Password,
-                Role = UserRole.Farmer,
-                CreatedAt = DateTime.UtcNow
-            };
+                if (request == null)
+                    return (false, "Request body is required", null);
 
-            await _context.Users.AddAsync(newUser);
-            await _context.SaveChangesAsync();
+                if (string.IsNullOrWhiteSpace(request.Email))
+                    return (false, "Email is required", null);
 
-            var token = GenerateJwtToken(newUser);
+                if (string.IsNullOrWhiteSpace(request.Password))
+                    return (false, "Password is required", null);
 
-            return (true, "User registered successfully", token);
+                if (string.IsNullOrWhiteSpace(request.ConfirmPassword))
+                    return (false, "Confirm password is required", null);
+
+                if (!IsValidEmail(request.Email))
+                    return (false, "Invalid email format", null);
+
+                if (request.Password != request.ConfirmPassword)
+                    return (false, "Passwords do not match", null);
+
+                if (!IsValidPassword(request.Password))
+                    return (false, "Password must be at least 8 characters and contain uppercase, lowercase, number, and special character", null);
+
+                var existingUser = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email == request.Email);
+
+                if (existingUser != null)
+                {
+                    _logger.LogWarning("Registration attempt with existing email: {Email}", request.Email);
+                    return (false, "Email already registered", null);
+                }
+
+                _logger.LogInformation("Creating new user: {Email}", request.Email);
+
+                // Hash the password securely
+                var passwordHash = _passwordHasher.HashPassword(request.Password);
+
+                var newUser = new User
+                {
+                    Id = Guid.NewGuid(),
+                    Email = request.Email,
+                    PasswordHash = passwordHash,  // Store hashed password
+                    Role = UserRole.Farmer,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _context.Users.AddAsync(newUser);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("User registered successfully: {Email}", request.Email);
+
+                var token = GenerateJwtToken(newUser);
+
+                return (true, "User registered successfully", token);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during registration for email: {Email}", request?.Email);
+                return (false, "An error occurred during registration", null);
+            }
         }
 
         private bool IsValidEmail(string email)
