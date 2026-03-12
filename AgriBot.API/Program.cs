@@ -54,6 +54,13 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddHttpClient("Ollama", client =>
+{
+    var ollamaBaseUrl = builder.Configuration["OllamaSettings:BaseUrl"] ?? "http://localhost:11434";
+    client.BaseAddress = new Uri(ollamaBaseUrl);
+    client.Timeout = TimeSpan.FromMinutes(5);
+});
+
 builder.Services.AddApplicationServices();
 
 var app = builder.Build();

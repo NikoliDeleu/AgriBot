@@ -1,4 +1,150 @@
-<section>
-  <h1>Chatbot</h1>
-  <p>Chat window will go here.</p>
-</section>
+<div class="chat-wrapper">
+
+  <!-- Header -->
+  <header class="chat-header">
+    <div class="chat-header-info">
+      <div class="avatar-bot">
+        <img src="logo.png" alt="AgriBot" />
+      </div>
+      <div>
+        <div class="chat-header-name">AgriBot</div>
+        <div class="chat-header-status">
+          <span class="status-dot" [class.online]="ollamaAvailable === true"
+            [class.offline]="ollamaAvailable === false"
+            [class.unknown]="ollamaAvailable === null"></span>
+          <span *ngIf="ollamaAvailable === true">Online</span>
+          <span *ngIf="ollamaAvailable === false">Offline</span>
+          <span *ngIf="ollamaAvailable === null">Checking…</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-header-actions">
+      <button class="icon-btn" title="Statistics" (click)="toggleStats()" [class.active]="showStats">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 12h4v9H3zm7-5h4v14h-4zm7-4h4v18h-4z" fill="currentColor" />
+        </svg>
+      </button>
+      <button class="icon-btn danger" title="Clear history" (click)="clearHistory()" [disabled]="messages.length === 0">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Statistics panel -->
+  <div class="stats-panel" *ngIf="showStats && statistics">
+    <div class="stat-item">
+      <span class="stat-value">{{ statistics.totalMessages }}</span>
+      <span class="stat-label">Total messages</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value">{{ statistics.userMessages }}</span>
+      <span class="stat-label">From you</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value">{{ statistics.aiMessages }}</span>
+      <span class="stat-label">From bot</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value">{{ statistics.conversationsToday }}</span>
+      <span class="stat-label">Today</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value">{{ statistics.conversationsThisWeek }}</span>
+      <span class="stat-label">This week</span>
+    </div>
+  </div>
+
+  <!-- Messages area -->
+  <div class="messages-container" #messagesContainer>
+
+    <!-- Load more button -->
+    <div class="load-more-wrap" *ngIf="canLoadMore">
+      <button class="load-more-btn" (click)="loadMoreHistory()" [disabled]="loadingMore">
+        <span *ngIf="!loadingMore">↑ Load more</span>
+        <span *ngIf="loadingMore" class="dots-loading">Loading</span>
+      </button>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" *ngIf="messages.length === 0 && !loading">
+      <div class="empty-icon">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="30" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="2" />
+          <path d="M20 38 Q32 22 44 38" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" fill="none" />
+          <circle cx="24" cy="30" r="2.5" fill="#10b981" />
+          <circle cx="40" cy="30" r="2.5" fill="#10b981" />
+        </svg>
+      </div>
+      <p class="empty-title">Welcome to AgriBot!</p>
+      <p class="empty-subtitle">Ask me anything about agriculture, crops, forecasts or soil.</p>
+    </div>
+
+    <!-- Message list -->
+    <ng-container *ngFor="let msg of messages; trackBy: trackById">
+      <div class="message-row" [class.user-row]="msg.sender === 'User'" [class.ai-row]="msg.sender === 'AI'">
+
+        <!-- AI avatar -->
+        <div class="msg-avatar" *ngIf="msg.sender === 'AI'">
+          <img src="logo.png" alt="AgriBot" />
+        </div>
+
+        <div class="bubble-group">
+          <div class="bubble" [class.bubble-user]="msg.sender === 'User'" [class.bubble-ai]="msg.sender === 'AI'">
+            <span class="bubble-text" [innerHTML]="renderMessageHtml(msg.message)"></span>
+          </div>
+          <div class="bubble-time" [class.time-right]="msg.sender === 'User'">
+            {{ msg.timestamp | date: 'HH:mm' }}
+          </div>
+        </div>
+
+      </div>
+    </ng-container>
+
+    <!-- Typing indicator -->
+    <div class="message-row ai-row" *ngIf="loading">
+      <div class="msg-avatar">
+        <img src="logo.png" alt="AgriBot" />
+      </div>
+      <div class="bubble bubble-ai typing-bubble">
+        <span class="typing-dot"></span>
+        <span class="typing-dot"></span>
+        <span class="typing-dot"></span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Input area -->
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea
+        class="message-input"
+        rows="1"
+        placeholder="Write a message…"
+        [(ngModel)]="userInput"
+        (keydown)="onKeyDown($event)"
+        [disabled]="loading"
+        maxlength="2000"
+      ></textarea>
+      <button
+        class="send-btn"
+        (click)="sendMessage()"
+        [disabled]="loading || !userInput.trim()"
+        title="Send (Enter)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="input-hint">Enter — send &nbsp;·&nbsp; Shift+Enter — new line</div>
+  </div>
+
+</div>
+

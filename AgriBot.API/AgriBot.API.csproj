@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <Compile Include="Controllers\AuthController.cs" />
+    <Compile Include="Controllers\ChatController.cs" />
     <Compile Include="Controllers\CropRecommendationController.cs" />
     <Compile Include="Controllers\CropsController.cs" />
     <Compile Include="Controllers\CulturesController.cs" />
@@ -36,6 +37,7 @@
     <Compile Include="Services\CropRecommendationService.cs" />
     <Compile Include="Services\EmailBackgroundService.cs" />
     <Compile Include="Services\EmailService.cs" />
+    <Compile Include="Services\OllamaService.cs" />
     <Compile Include="Services\PasswordHasher.cs" />
     <Compile Include="Services\RegistrationService.cs" />
     <Compile Include="Services\UserHistoryService.cs" />

@@ -18,6 +18,7 @@ namespace AgriSense.API.Extensions
             services.AddScoped<IYieldPredictionService, YieldPredictionService>();
             services.AddScoped<IUserHistoryService, UserHistoryService>();
             services.AddScoped<IEmailService, EmailService>();
+            services.AddScoped<IOllamaService, OllamaService>();
             services.AddHostedService<EmailBackgroundService>();
 
             return services;
