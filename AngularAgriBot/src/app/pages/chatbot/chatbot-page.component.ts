@@ -1,6 +1,18 @@
-import { Component, OnInit, ViewChild, ElementRef, AfterViewChecked, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ViewChild,
+  ElementRef,
+  AfterViewChecked,
+  ChangeDetectorRef,
+  DestroyRef,
+  ViewRef,
+  inject
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { marked } from 'marked';
 import {
   ChatbotService,
   ChatMessageDto,
@@ -16,6 +28,7 @@ import {
 })
 export class ChatbotPageComponent implements OnInit, AfterViewChecked {
   @ViewChild('messagesContainer') private messagesContainer!: ElementRef<HTMLDivElement>;
+  private readonly destroyRef = inject(DestroyRef);
 
   messages: ChatMessageDto[] = [];
   userInput = '';
@@ -53,24 +66,24 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
   }
 
   checkStatus(): void {
-    this.chatService.checkStatus().subscribe({
+    this.chatService.checkStatus().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.ollamaAvailable = res.available;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
       },
       error: () => {
         this.ollamaAvailable = false;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
       }
     });
   }
 
   loadRecentMessages(): void {
-    this.chatService.getRecentMessages(30).subscribe({
+    this.chatService.getRecentMessages(30).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (messages) => {
         this.messages = this.normalizeMessages(messages);
         this.shouldScrollToBottom = true;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
         this.loadStatistics();
       },
       error: () => {}
@@ -85,11 +98,11 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
   }
 
   loadStatistics(): void {
-    this.chatService.getStatistics().subscribe({
+    this.chatService.getStatistics().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (stats) => {
         this.statistics = stats;
         this.totalMessages = stats.totalMessages;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
       },
       error: () => {}
     });
@@ -102,12 +115,12 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
     const container = this.messagesContainer?.nativeElement;
     const prevScrollHeight = container?.scrollHeight ?? 0;
 
-    this.chatService.getHistory(this.currentPage, 50).subscribe({
+    this.chatService.getHistory(this.currentPage, 50).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (history) => {
         this.messages = [...this.normalizeMessages(history.messages), ...this.messages];
         this.totalMessages = history.totalMessages;
         this.loadingMore = false;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
         // Keep scroll position after prepending
         setTimeout(() => {
           if (container) {
@@ -117,7 +130,7 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
       },
       error: () => {
         this.loadingMore = false;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
       }
     });
   }
@@ -130,9 +143,9 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
     this.userInput = '';
     this.loading = true;
     this.shouldScrollToBottom = true;
-    this.cdr.detectChanges();
+    this.safeDetectChanges();
 
-    this.chatService.sendMessage(text).subscribe({
+    this.chatService.sendMessage(text).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.messages.push({
           id: 0,
@@ -142,7 +155,7 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
         });
         this.loading = false;
         this.shouldScrollToBottom = true;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
         this.loadRecentMessages();
         this.loadStatistics();
       },
@@ -156,20 +169,20 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
         });
         this.loading = false;
         this.shouldScrollToBottom = true;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
       }
     });
   }
 
   clearHistory(): void {
     if (!confirm('Delete your entire chat history?')) return;
-    this.chatService.clearHistory().subscribe({
+    this.chatService.clearHistory().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.messages = [];
         this.statistics = undefined;
         this.totalMessages = 0;
         this.currentPage = 1;
-        this.cdr.detectChanges();
+        this.safeDetectChanges();
       },
       error: () => {}
     });
@@ -195,15 +208,15 @@ export class ChatbotPageComponent implements OnInit, AfterViewChecked {
     return msg.id;
   }
 
-  renderMessageHtml(message: string): string {
-    const escaped = message
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+  private safeDetectChanges(): void {
+    if (!(this.cdr as ViewRef).destroyed) {
+      this.cdr.detectChanges();
+    }
+  }
 
-    return escaped
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n/g, '<br>');
+  renderMessageHtml(message: string): string {
+    const parsed = marked.parse(message ?? '', { gfm: true, breaks: true, async: false });
+    return typeof parsed === 'string' ? parsed : message;
   }
 }
 
