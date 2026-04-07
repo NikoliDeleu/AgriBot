@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="Controllers\AlertsController.cs" />
     <Compile Include="Controllers\AuthController.cs" />
     <Compile Include="Controllers\ChatController.cs" />
     <Compile Include="Controllers\CropRecommendationController.cs" />
@@ -41,6 +42,7 @@
     <Compile Include="Services\PasswordHasher.cs" />
     <Compile Include="Services\RegistrationService.cs" />
     <Compile Include="Services\UserHistoryService.cs" />
+    <Compile Include="Services\WeatherAlertBackgroundService.cs" />
     <Compile Include="Services\YieldPredictionService.cs" />
   </ItemGroup>
 

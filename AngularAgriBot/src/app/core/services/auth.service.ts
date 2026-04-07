@@ -117,16 +117,66 @@ export class AuthService {
   }
 
   private persistSession(token: string, email: string, role: unknown): void {
-    const normalizedRole = this.normalizeRole(role);
+    const normalizedRole = this.resolveRole(token, role);
 
     localStorage.setItem(this.tokenKey, token);
     localStorage.setItem(this.emailKey, email);
     localStorage.setItem(this.roleKey, String(normalizedRole ?? role));
   }
 
+  private resolveRole(token: string, roleFromResponse: unknown): UserRole | null {
+    const tokenRole = this.extractRoleFromToken(token);
+
+    if (tokenRole !== null) {
+      return tokenRole;
+    }
+
+    return this.normalizeRole(roleFromResponse);
+  }
+
+  private extractRoleFromToken(token: string): UserRole | null {
+    const payload = this.parseTokenPayload(token);
+
+    if (!payload) {
+      return null;
+    }
+
+    const roleClaims = [
+      payload['role'],
+      payload['roles'],
+      payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
+    ];
+
+    for (const claim of roleClaims) {
+      const normalized = this.normalizeRole(claim);
+      if (normalized !== null) {
+        return normalized;
+      }
+
+      if (Array.isArray(claim)) {
+        for (const item of claim) {
+          const normalizedArrayRole = this.normalizeRole(item);
+          if (normalizedArrayRole !== null) {
+            return normalizedArrayRole;
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
   private getTokenPayload(): Record<string, unknown> | null {
     const token = this.getToken();
 
+    if (!token) {
+      return null;
+    }
+
+    return this.parseTokenPayload(token);
+  }
+
+  private parseTokenPayload(token: string): Record<string, unknown> | null {
     if (!token) {
       return null;
     }

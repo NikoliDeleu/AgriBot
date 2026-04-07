@@ -25,6 +25,21 @@ namespace AgriSense.API.Services
             if (season == null)
                 throw new ArgumentException($"Season with ID {request.SeasonId} not found");
 
+            // Automatically register user to locality if not already registered
+            bool userLocalityExists = await _context.UserLocalities
+                .AnyAsync(ul => ul.UserId == request.UserId && ul.LocalityId == request.LocalityId);
+                
+            if (!userLocalityExists)
+            {
+                await _context.UserLocalities.AddAsync(new UserLocality
+                {
+                    UserId = request.UserId,
+                    LocalityId = request.LocalityId,
+                    AssignedAt = DateTime.UtcNow
+                });
+                await _context.SaveChangesAsync();
+            }
+
             var crops = await _context.Crops
                 .Include(c => c.SuitableSeason)
                 .ToListAsync();
@@ -60,6 +75,21 @@ namespace AgriSense.API.Services
             var season = await _context.Seasons.FindAsync(request.SeasonId);
             if (season == null)
                 throw new ArgumentException($"Season with ID {request.SeasonId} not found");
+
+            // Automatically register user to locality if not already registered
+            bool userLocalityExists = await _context.UserLocalities
+                .AnyAsync(ul => ul.UserId == request.UserId && ul.LocalityId == request.LocalityId);
+                
+            if (!userLocalityExists)
+            {
+                await _context.UserLocalities.AddAsync(new UserLocality
+                {
+                    UserId = request.UserId,
+                    LocalityId = request.LocalityId,
+                    AssignedAt = DateTime.UtcNow
+                });
+                await _context.SaveChangesAsync();
+            }
 
             var crops = await _context.Crops
                 .Include(c => c.SuitableSeason)
@@ -204,56 +234,102 @@ namespace AgriSense.API.Services
         private double CalculatePersonalScore(Crop crop, Locality locality, Season season, SoilType soilType)
         {
             double likeabilityScore = crop.LikeabilityModifier * 100;
+            
+            // Amateurs often struggle to achieve maximum yields on poor soil without commercial tools.
+            double realisticYieldCapacity = crop.AvgYieldPerHa * locality.AverageSoilFertility;
+            double yieldSatisfaction = Math.Min((realisticYieldCapacity / 40.0) * 100, 100);
 
-            double normalizedYield = Math.Min((crop.AvgYieldPerHa / 50.0) * 100, 100);
-            double yieldScore = normalizedYield * 0.2;
-
-            double temperatureSuitability = CalculateTemperatureSuitability(crop, season);
+            double tempSuitability = CalculateTemperatureSuitability(crop, season);
             double soilSuitability = CalculateSoilSuitability(crop, soilType);
+            
+            // For an amateur, bad soil is harder to fix than for a pro, so soil carries more weight.
+            double environmentalScore = ((tempSuitability * 0.35) + (soilSuitability * 0.65)) * 100;
 
-            double environmentalScore = ((temperatureSuitability + soilSuitability) / 2.0) * 100 * 0.3;
+            // Resilience: Crops with wider temperature tolerance are much easier to manage.
+            double tempToleranceRange = crop.MaxTemperature - crop.MinTemperature;
+            double resilienceBonus = Math.Min(tempToleranceRange * 0.7, 15.0); 
 
-            double baseScore = (likeabilityScore * 0.5) + yieldScore + environmentalScore;
+            // Drought/Heat management
+            // Southern and Central regions of Moldova frequently face drought.
+            // Crops that tolerate high heat are less frustrating for home gardeners who water manually.
+            double heatToleranceBonus = 0;
+            if (locality.Latitude < 47.3 && crop.MaxTemperature >= 30) 
+                heatToleranceBonus = 12;
 
-            double personalScore = Math.Min(baseScore, 100);
+            // Financial Accessibility
+            // Amateurs dislike risking high upfront money. Cheap seeds give a psychological bonus.
+            double financialAccessibility = 0;
+            if (crop.SeedPricePerHectareMdl < 3000)
+                financialAccessibility = 10;
+            else if (crop.SeedPricePerHectareMdl > 10000)
+                financialAccessibility = -15; // Penalty for overly expensive crops for personal use
 
-            return Math.Round(personalScore, 2);
+            double finalScore = (likeabilityScore * 0.20) + 
+                                (yieldSatisfaction * 0.15) + 
+                                (environmentalScore * 0.40) + 
+                                resilienceBonus + 
+                                heatToleranceBonus + 
+                                financialAccessibility;
+
+            return Math.Round(Math.Min(Math.Max(finalScore, 0), 100), 2);
         }
 
         private double CalculateProfitabilityScore(Crop crop, Locality locality, Season season, SoilType soilType, double seededAreaHectares, decimal? budgetMdl)
         {
             decimal totalSeedCost = crop.SeedPricePerHectareMdl * (decimal)seededAreaHectares;
-            double budgetConstraintMultiplier = 1.0;
+            
+            // Limit Economy of scale: Efficiency peaks at optimal large sizes, max +20% output efficiency
+            double scaleEfficiency = 1.0 + (Math.Log10(Math.Max(seededAreaHectares, 1)) * 0.06);
+            scaleEfficiency = Math.Min(scaleEfficiency, 1.20); 
 
-            if (budgetMdl.HasValue && totalSeedCost > budgetMdl.Value)
-                budgetConstraintMultiplier = 0.4;
+            // Fertilizer Cost Calculation
+            // High-yielding commercial crops deplete soil faster, requiring more base fertilization.
+            // Poor soil further multiplies this necessary commercial expense.
+            decimal baseFertilizerCostPerTon = 200m; // MDL per ton of expected yield
+            decimal soilDeficiencyPenalty = (decimal)(1.0 - locality.AverageSoilFertility) * 3000m; 
+            decimal fertilizerCostPerHa = (baseFertilizerCostPerTon * (decimal)crop.AvgYieldPerHa) + soilDeficiencyPenalty;
+            decimal totalFertilizerCost = fertilizerCostPerHa * (decimal)seededAreaHectares;
 
-            double temperatureSuitability = CalculateTemperatureSuitability(crop, season);
+            // Irrigation proxy based on heat resilience
+            // Crops that struggle in high heat require expensive irrigation during Moldova's summer
+            decimal irrigationCostPerHa = crop.MaxTemperature <= 26 ? 1500m : 400m;
+            decimal totalIrrigationCost = irrigationCostPerHa * (decimal)seededAreaHectares;
+
+            decimal totalExpenses = totalSeedCost + totalFertilizerCost + totalIrrigationCost;
+            
+            double budgetConstraintMultiplier = (budgetMdl.HasValue && totalExpenses > budgetMdl.Value) ? 0.30 : 1.0;
+
+            double tempSuitability = CalculateTemperatureSuitability(crop, season);
             double soilSuitability = CalculateSoilSuitability(crop, soilType);
+            double environmentalEfficiency = (tempSuitability * 0.5) + (soilSuitability * 0.5);
 
-            double expectedYieldTons = crop.AvgYieldPerHa * seededAreaHectares;
+            // Catastrophic Risk: Commercial operations face exponential losses if environment is deeply unsuitable
+            double yieldRiskMultiplier = environmentalEfficiency < 0.65 
+                ? Math.Pow(environmentalEfficiency, 2) 
+                : environmentalEfficiency;
+
+            double expectedYieldTons = crop.AvgYieldPerHa * seededAreaHectares * yieldRiskMultiplier * scaleEfficiency;
             decimal revenueFromSale = crop.ProductPricePerTonMdl * (decimal)expectedYieldTons;
 
-            decimal grossProfit = revenueFromSale - totalSeedCost;
+            // Volumetric Logistics Cost
+            // Distance to main market (Chisinau) directly decreases profit per ton.
+            // Bulky/cheap crops (e.g., Sugar Beet) suffer tremendously from long logistics compared to expensive berries.
+            double distanceToCapitalKm = Math.Sqrt(Math.Pow(locality.Latitude - 47.01, 2) + Math.Pow(locality.Longitude - 28.86, 2)) * 111.0; // approx distance in Km
+            decimal transportCostMdl = (decimal)distanceToCapitalKm * 2.5m * (decimal)expectedYieldTons; // ~2.5 MDL per Km per Ton
+            
+            decimal netProfit = revenueFromSale - totalExpenses - transportCostMdl;
 
-            double normalizedProfit = Math.Min((double)grossProfit / (seededAreaHectares * 100000) * 100, 100);
-            normalizedProfit = Math.Max(normalizedProfit, 0);
+            // Business metric 1: Return on Investment (ROI)
+            double roiPercent = totalExpenses > 0 ? (double)(netProfit / totalExpenses) * 100.0 : 0;
+            double roiScore = Math.Min(Math.Max(roiPercent / 3.0, 0), 30); // Caps at 30 points from high capital efficiency
 
-            double soilFertilityBonus = locality.AverageSoilFertility * 20;
+            // Business metric 2: Raw Profitability Volumetric Score (Targeting ~70,000 MDL/ha net profit)
+            double profitPerHectare = (double)netProfit / Math.Max(seededAreaHectares, 0.1);
+            double rawProfitScore = Math.Min(Math.Max(profitPerHectare / 70000.0 * 100.0, 0), 70); // Caps at 70 points from raw volume
 
-            double yieldEfficiency = (crop.AvgYieldPerHa / 50.0) * 20;
-            yieldEfficiency = Math.Min(yieldEfficiency, 20);
+            double finalScore = (roiScore + rawProfitScore) * budgetConstraintMultiplier;
 
-            double environmentalSuitability = ((temperatureSuitability + soilSuitability) / 2.0) * 100;
-            environmentalSuitability = Math.Min(environmentalSuitability * 0.3, 30);
-
-            double baseScore = normalizedProfit + soilFertilityBonus + yieldEfficiency + environmentalSuitability;
-
-            baseScore = Math.Min(baseScore, 100);
-
-            double profitabilityScore = baseScore * budgetConstraintMultiplier;
-
-            return Math.Round(profitabilityScore, 2);
+            return Math.Round(Math.Min(Math.Max(finalScore, 0), 100), 2);
         }
     }
 }

@@ -23,11 +23,16 @@ namespace AgriSense.API.Controllers
             if (token == null)
                 return Unauthorized(new { message = "Invalid email or password" });
 
+            // Extract role from token payload since AuthService handles it internally
+            var handler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
+            var jwtToken = handler.ReadJwtToken(token);
+            var roleClaim = jwtToken.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value ?? "User";
+
             return Ok(new LoginResponseDto
             {
                 Token = token,
                 Email = loginDto.Email,
-                Role = "Admin"
+                Role = roleClaim
             });
         }
     }

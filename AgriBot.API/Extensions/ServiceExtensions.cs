@@ -20,6 +20,9 @@ namespace AgriSense.API.Extensions
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<IOllamaService, OllamaService>();
             services.AddHostedService<EmailBackgroundService>();
+            
+            services.AddHttpClient<WeatherAlertBackgroundService>();
+            services.AddHostedService<WeatherAlertBackgroundService>();
 
             return services;
         }

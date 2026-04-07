@@ -223,6 +223,38 @@ namespace AgriBot.API.Migrations
                     b.ToTable("AiRecommendations");
                 });
 
+            modelBuilder.Entity("Alert", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Alerts");
+                });
+
             modelBuilder.Entity("ChatMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -1099,7 +1131,7 @@ namespace AgriBot.API.Migrations
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@agrisense.com",
                             IsSubscribedToNotifications = false,
-                            PasswordHash = "$2a$12$L1ujbIuJjalqYmblVlgireCpQt1EG.4DzITMsvZ.pHkc0VVTD86fq",
+                            PasswordHash = "$2a$12$gJe6bUnIHmu7ZXU0M2KUXumiC234Cc9hw4HGSSveNB032Q38csviO",
                             Role = 1
                         });
                 });
@@ -1152,6 +1184,32 @@ namespace AgriBot.API.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("UserHistories");
+                });
+
+            modelBuilder.Entity("UserLocality", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LocalityId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LocalityId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserLocalities");
                 });
 
             modelBuilder.Entity("YieldPrediction", b =>
@@ -1240,6 +1298,17 @@ namespace AgriBot.API.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Alert", b =>
+                {
+                    b.HasOne("User", "User")
+                        .WithMany("Alerts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ChatMessage", b =>
                 {
                     b.HasOne("User", "User")
@@ -1288,6 +1357,25 @@ namespace AgriBot.API.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("UserLocality", b =>
+                {
+                    b.HasOne("Locality", "Locality")
+                        .WithMany("UserLocalities")
+                        .HasForeignKey("LocalityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("User", "User")
+                        .WithMany("UserLocalities")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Locality");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("YieldPrediction", b =>
                 {
                     b.HasOne("Crop", "Crop")
@@ -1330,14 +1418,20 @@ namespace AgriBot.API.Migrations
 
             modelBuilder.Entity("Locality", b =>
                 {
+                    b.Navigation("UserLocalities");
+
                     b.Navigation("YieldPredictions");
                 });
 
             modelBuilder.Entity("User", b =>
                 {
+                    b.Navigation("Alerts");
+
                     b.Navigation("ChatMessages");
 
                     b.Navigation("History");
+
+                    b.Navigation("UserLocalities");
 
                     b.Navigation("YieldPredictions");
                 });

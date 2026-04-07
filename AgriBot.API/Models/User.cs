@@ -14,4 +14,6 @@
     public ICollection<YieldPrediction> YieldPredictions { get; set; } = new List<YieldPrediction>();
     public ICollection<ChatMessage> ChatMessages { get; set; } = new List<ChatMessage>();
     public ICollection<UserHistory> History { get; set; } = new List<UserHistory>();
+    public ICollection<UserLocality> UserLocalities { get; set; } = new List<UserLocality>();
+    public ICollection<Alert> Alerts { get; set; } = new List<Alert>();
 }

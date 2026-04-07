@@ -20,6 +20,7 @@ import { ProfileMapRecommendationsComponent } from './pages/profile/profile-map-
 import { ProfilePredictionsComponent } from './pages/profile/profile-predictions.component';
 import { ProfileMessagesComponent } from './pages/profile/profile-messages.component';
 import { ProfileOptionsComponent } from './pages/profile/profile-options.component';
+import { AlertsPageComponent } from './pages/alerts/alerts-page.component';
 import { adminChildGuard, adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
@@ -30,6 +31,7 @@ export const routes: Routes = [
 	{ path: 'harta', component: HartaPageComponent, canActivate: [authGuard] },
 	{ path: 'chatbot', component: ChatbotPageComponent, canActivate: [authGuard] },
 	{ path: 'about', component: AboutPageComponent, canActivate: [authGuard] },
+	{ path: 'alerts', component: AlertsPageComponent, canActivate: [authGuard] },
 	{
 		path: 'profile',
 		component: ProfilePageComponent,

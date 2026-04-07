@@ -1,0 +1,45 @@
+<section class="alerts-page">
+  <h2>My Notifications</h2>
+
+  @if (requestError) {
+    <p class="error">{{ requestError }}</p>
+  }
+
+  @if (isLoading) {
+    <p class="empty">Loading notifications...</p>
+  } @else if (!requestError && !alerts.length) {
+    <p class="empty">You have no notifications.</p>
+  } @else {
+    <div class="alerts-list" role="list" aria-label="Notifications list">
+      @for (alert of alerts; track alert.id) {
+        <article
+          class="alert-row"
+          role="listitem"
+          [class.alert-row-read]="alert.isRead"
+          [attr.aria-label]="alert.title"
+        >
+          <div class="alert-content">
+            <p class="alert-meta">{{ alert.createdAt | date:'medium' }}</p>
+            <h3 class="alert-title">{{ alert.title }}</h3>
+            <p class="alert-message">{{ alert.message }}</p>
+          </div>
+
+          <button
+            class="btn"
+            type="button"
+            [disabled]="alert.isRead || isProcessing(alert.id)"
+            (click)="markAsRead(alert.id)"
+          >
+            @if (alert.isRead) {
+              Read
+            } @else if (isProcessing(alert.id)) {
+              Marking...
+            } @else {
+              Mark as read
+            }
+          </button>
+        </article>
+      }
+    </div>
+  }
+</section>

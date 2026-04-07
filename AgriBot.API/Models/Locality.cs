@@ -1,4 +1,6 @@
-﻿public class Locality
+﻿using AgriSense.API.Models;
+
+public class Locality
 {
     public int Id { get; set; }
 
@@ -11,4 +13,5 @@
     public double AverageSoilFertility { get; set; }
 
     public ICollection<YieldPrediction> YieldPredictions { get; set; } = new List<YieldPrediction>();
+    public ICollection<UserLocality> UserLocalities { get; set; } = new List<UserLocality>();
 }

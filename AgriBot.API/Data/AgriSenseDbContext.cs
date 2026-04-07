@@ -44,6 +44,8 @@ public class AgriSenseDbContext : DbContext
     public DbSet<Culture> Cultures => Set<Culture>();
     public DbSet<UserHistory> UserHistories => Set<UserHistory>();
     public DbSet<EmailNotificationJob> EmailNotificationJobs => Set<EmailNotificationJob>();
+    public DbSet<UserLocality> UserLocalities => Set<UserLocality>();
+    public DbSet<Alert> Alerts => Set<Alert>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

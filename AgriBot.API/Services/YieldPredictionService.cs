@@ -52,6 +52,21 @@ namespace AgriSense.API.Services
             };
 
             await _context.YieldPredictions.AddAsync(yieldPrediction);
+
+            // Automatically register user to locality if not already registered
+            bool userLocalityExists = await _context.UserLocalities
+                .AnyAsync(ul => ul.UserId == request.UserId && ul.LocalityId == request.LocalityId);
+                
+            if (!userLocalityExists)
+            {
+                await _context.UserLocalities.AddAsync(new UserLocality
+                {
+                    UserId = request.UserId,
+                    LocalityId = request.LocalityId,
+                    AssignedAt = DateTime.UtcNow
+                });
+            }
+
             await _context.SaveChangesAsync();
 
             await _historyService.AddHistoryAsync(
