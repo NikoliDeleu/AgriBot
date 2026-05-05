@@ -4,7 +4,8 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CurrentUserInfoDto,
-  NotificationSubscriptionStatusDto,
+  UserProfileUpdateResponseDto,
+  UserProfileUpdateDto,
   UserHistoryItemDto,
   UserHistoryPagedResponseDto
 } from '../dto/user-history.dto';
@@ -13,6 +14,7 @@ import {
 export class UserHistoryService {
   private readonly apiBase = environment.apiUrl;
   private readonly historyBase = `${this.apiBase}/userhistory`;
+  private readonly profileBase = `${this.apiBase}/profile`;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -48,19 +50,11 @@ export class UserHistoryService {
   }
 
   getCurrentUserInfo(): Observable<CurrentUserInfoDto> {
-    return this.http.get<CurrentUserInfoDto>(`${this.historyBase}/me/info`);
+    return this.http.get<CurrentUserInfoDto>(this.profileBase);
   }
 
-  getSubscriptionStatus(): Observable<NotificationSubscriptionStatusDto> {
-    return this.http.get<NotificationSubscriptionStatusDto>(`${this.apiBase}/emailsubscription/status`);
-  }
-
-  subscribeToNotifications(): Observable<NotificationSubscriptionStatusDto> {
-    return this.http.post<NotificationSubscriptionStatusDto>(`${this.apiBase}/emailsubscription/subscribe`, {});
-  }
-
-  unsubscribeFromNotifications(): Observable<NotificationSubscriptionStatusDto> {
-    return this.http.post<NotificationSubscriptionStatusDto>(`${this.apiBase}/emailsubscription/unsubscribe`, {});
+  updateCurrentUserInfo(payload: UserProfileUpdateDto): Observable<UserProfileUpdateResponseDto> {
+    return this.http.put<UserProfileUpdateResponseDto>(this.profileBase, payload);
   }
 
   private filterByActionType(items: UserHistoryItemDto[], actionTypes: string[]): UserHistoryItemDto[] {

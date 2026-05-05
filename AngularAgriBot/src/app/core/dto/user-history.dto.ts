@@ -17,12 +17,28 @@ export interface UserHistoryPagedResponseDto {
 }
 
 export interface CurrentUserInfoDto {
-  userId: string;
+  userId?: string;
   email: string | null;
   role: string | null;
+  telegramHandle?: string | null;
+  isSubscribedToNotifications?: boolean;
+  hasLinkedTelegram?: boolean;
 }
 
-export interface NotificationSubscriptionStatusDto {
+export interface UserProfileUpdateResponseDto {
+  message: string;
+  telegramHandle?: string | null;
+  isSubscribedToNotifications: boolean;
+  hasLinkedTelegram?: boolean;
+}
+
+export interface UserProfileUpdateDto {
+  telegramHandle?: string | null;
+  isSubscribedToNotifications: boolean;
+}
+
+export interface LegacyNotificationSubscriptionStatusDto {
+  // Legacy type kept for compatibility if older endpoints are still used elsewhere.
   isSubscribed: boolean;
   message: string;
 }

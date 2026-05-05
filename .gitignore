@@ -195,4 +195,4 @@ healthchecksdb
 # Secrets folder - API keys and sensitive data
 secrets/
 
-docs/
+docs/AngularAgriBot/public/export.geojson

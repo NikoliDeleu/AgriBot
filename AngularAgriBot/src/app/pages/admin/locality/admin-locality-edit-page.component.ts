@@ -89,6 +89,10 @@ export class AdminLocalityEditPageComponent implements OnInit {
       return;
     }
 
+    if (!this.isValidLocalityPayload()) {
+      return;
+    }
+
     this.isSaving = true;
     this.requestError = '';
 
@@ -118,5 +122,26 @@ export class AdminLocalityEditPageComponent implements OnInit {
     }
 
     return fallback;
+  }
+
+  private isValidLocalityPayload(): boolean {
+    const { latitude, longitude, averageSoilFertility } = this.form;
+
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      this.requestError = 'Latitude must be between -90 and 90.';
+      return false;
+    }
+
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      this.requestError = 'Longitude must be between -180 and 180.';
+      return false;
+    }
+
+    if (!Number.isFinite(averageSoilFertility) || averageSoilFertility < 0 || averageSoilFertility > 100) {
+      this.requestError = 'Average soil fertility must be between 0 and 100.';
+      return false;
+    }
+
+    return true;
   }
 }

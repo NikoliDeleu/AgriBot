@@ -34,7 +34,7 @@ export class AuthPageComponent {
   readonly registerForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.pattern(this.passwordPattern)]],
-    confirmPassword: ['', [Validators.required]]
+    confirmPassword: ['', [Validators.required]],
   });
 
   switchMode(mode: 'login' | 'register'): void {
@@ -112,4 +112,5 @@ export class AuthPageComponent {
 
     return fallback;
   }
+
 }

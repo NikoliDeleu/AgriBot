@@ -1,4 +1,78 @@
-<section>
-  <h1>About</h1>
-  <p>About this project.</p>
+<section class="about-page" aria-labelledby="about-title">
+  <header class="hero-card">
+    <h1 id="about-title">About AgriBot</h1>
+    <p>
+      AgriBot helps farmers move from manual routines to a <strong>data-driven</strong>,
+      <strong>AI-powered</strong> workflow with better yield prediction, stronger risk management,
+      and higher day-to-day efficiency.
+    </p>
+    <p>
+      In many parts of Eastern Europe, agriculture still relies on fragmented data and
+      intuition-based decisions. This often leads to lower productivity, higher exposure to
+      weather and market risks, and slower response to changing field conditions.
+    </p>
+    <p>
+      By combining satellite imagery, sensor inputs, and advanced analytics, AgriBot delivers
+      clear, actionable insights that support faster and more confident decisions in the field.
+    </p>
+  </header>
+
+  <article class="panel technology-panel" aria-labelledby="technology-title">
+    <div class="panel-content" #techText>
+      <h2 id="technology-title">Technology</h2>
+      <p>
+        AgriBot leverages advanced AI models for <strong>yield prediction</strong> and
+        <strong>crop optimization</strong> based on:
+      </p>
+      <ul class="feature-list">
+        <li>Comprehensive geospatial and soil data</li>
+        <li>Real-time climate analytics</li>
+        <li>Localized agronomic data</li>
+        <li>Seasonal patterns and historical data</li>
+      </ul>
+      <p>
+        Our platform integrates satellite imagery, ground sensor inputs, and agronomic
+        databases to provide precise and actionable insights.
+      </p>
+    </div>
+
+    <figure
+      class="visual-card"
+      aria-label="Agriculture analytics visualization"
+      [style.height.px]="visualCardHeight()"
+    >
+      <img
+        ngSrc="l1.png"
+        width="853"
+        height="1280"
+        priority
+        alt="AI-powered agriculture analytics and prediction dashboard"
+      />
+    </figure>
+  </article>
+
+  <section class="info-grid" aria-label="Vision and monetization details">
+    <article class="panel compact-panel" aria-labelledby="vision-title">
+      <h2 id="vision-title">Vision &amp; Mission</h2>
+      <h3>Vision: A Data-Driven Agricultural Revolution</h3>
+      <p>
+        We envision a future where agriculture is driven by data, not guesswork, leading to
+        maximized yields and resource efficiency.
+      </p>
+      <p>
+        AgriBot is designed to be the leading platform in this transformation, empowering
+        farmers with the intelligence they need to succeed sustainably.
+      </p>
+    </article>
+
+    <article class="panel compact-panel" aria-labelledby="business-title">
+      <h2 id="business-title">Business &amp; Monetization</h2>
+      <p>AgriBot is designed as a scalable SaaS platform:</p>
+      <ul class="feature-list">
+        <li><strong>Subscription Plans:</strong> Basic / Pro / Enterprise</li>
+        <li><strong>Enterprise Solutions:</strong> Advanced analytics for agribusinesses</li>
+        <li><strong>API Licenses:</strong> Enabling partner integrations</li>
+      </ul>
+    </article>
+  </section>
 </section>

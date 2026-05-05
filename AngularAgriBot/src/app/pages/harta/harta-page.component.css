@@ -15,20 +15,51 @@
   border: 1px solid #d6dde8;
   border-radius: 14px;
   background: #f8fafc;
-  padding: 8px;
+  padding: 12px;
   min-height: 620px;
+}
+
+.map-toolbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.map-toolbar label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.map-toolbar select {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 14px;
+  background: #fff;
+}
+
+.map-hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #14532d;
 }
 
 .moldova-map {
   width: 100%;
-  height: 100%;
+  height: 640px;
   min-height: 600px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  overflow: hidden;
 }
 
-.moldova-map svg {
-  width: 100%;
-  height: 100%;
-  display: block;
+.point-label {
+  margin: 10px 0 0;
+  color: #1f2937;
+  font-size: 13px;
 }
 
 .right-panel {
@@ -118,6 +149,15 @@
 }
 
 @media (max-width: 700px) {
+  .map-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .moldova-map {
+    height: 500px;
+    min-height: 500px;
+  }
+
   .request-form {
     grid-template-columns: 1fr;
   }

@@ -19,6 +19,12 @@ public class Crop
 
     public double LikeabilityModifier { get; set; }
 
+    // SoilGrids Parameters
+    public double MinPh { get; set; } = 5.5;
+    public double MaxPh { get; set; } = 7.5;
+    public double MinSoc { get; set; } = 150; // Soil Organic Carbon (dg/kg)
+    public double MaxSoc { get; set; } = 1000;
+
     public int SuitableSeasonId { get; set; }
     public Season SuitableSeason { get; set; } = null!;
 

@@ -1,15 +1,49 @@
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  inject
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { catchError, forkJoin } from 'rxjs';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { forkJoin, map } from 'rxjs';
+import type { Map as MapboxMap, Marker as MapboxMarker } from 'mapbox-gl';
 import { LocalityDto } from '../../core/dto/locality.dto';
 import { SeasonDto } from '../../core/dto/season.dto';
 import { CropRecommendationItemDto, RecommendationPurpose } from '../../core/dto/crop-recommendation.dto';
 import { SoilType } from '../../core/dto/crop.dto';
 import { YieldPredictionApiService } from '../../core/services/yield-prediction-api.service';
 import { CropRecommendationApiService } from '../../core/services/crop-recommendation-api.service';
+import { AuthService } from '../../core/services/auth.service';
+
+type SelectionMode = 'point' | 'region';
+
+interface GeoJsonGeometry {
+  type: 'Polygon' | 'MultiPolygon';
+  coordinates: number[][][] | number[][][][];
+}
+
+interface GeoJsonFeature {
+  type: 'Feature';
+  properties: Record<string, unknown>;
+  geometry: GeoJsonGeometry;
+}
+
+interface GeoJsonFeatureCollection {
+  type: 'FeatureCollection';
+  features: GeoJsonFeature[];
+}
+
+interface RegionOption {
+  key: string;
+  label: string;
+}
 
 @Component({
   selector: 'app-harta-page',
@@ -18,23 +52,26 @@ import { CropRecommendationApiService } from '../../core/services/crop-recommend
   styleUrls: ['./harta-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class HartaPageComponent implements OnInit, AfterViewInit {
-    private readonly fb = inject(FormBuilder);
-    private readonly http = inject(HttpClient);
-    private readonly sanitizer = inject(DomSanitizer);
-    private readonly optionsApi = inject(YieldPredictionApiService);
-    private readonly cropRecommendationApi = inject(CropRecommendationApiService);
-    private readonly cdr = inject(ChangeDetectorRef);
+export class HartaPageComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+  private readonly optionsApi = inject(YieldPredictionApiService);
+  private readonly cropRecommendationApi = inject(CropRecommendationApiService);
+  private readonly authService = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  @ViewChild('moldovaMapHost') private mapHost?: ElementRef<HTMLDivElement>;
+  @ViewChild('mapContainer') private mapContainer?: ElementRef<HTMLDivElement>;
 
   localities: LocalityDto[] = [];
   seasons: SeasonDto[] = [];
+  regionOptions: RegionOption[] = [];
 
   isLoadingOptions = false;
+  isMapLoading = false;
   isSubmitting = false;
   requestError = '';
-  mapSvgMarkup: SafeHtml | null = null;
+  mapHint = 'Select interaction mode and choose a point or region.';
+  selectedPointLabel = '';
   result: { bestOptions: CropRecommendationItemDto[]; normalOptions: CropRecommendationItemDto[]; worstOptions: CropRecommendationItemDto[] } | null = null;
 
   readonly soilOptions: Array<{ id: SoilType; label: string }> = [
@@ -50,105 +87,71 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
   ];
 
   readonly form = this.fb.group({
+    selectionMode: this.fb.nonNullable.control<SelectionMode>('region', { validators: [Validators.required] }),
     purpose: this.fb.nonNullable.control<RecommendationPurpose>('personal', { validators: [Validators.required] }),
-    localityId: this.fb.control<number | null>(null, { validators: [Validators.required] }),
+    regionKey: this.fb.control<string | null>(null),
     seasonId: this.fb.control<number | null>(null, { validators: [Validators.required] }),
     soilTypeId: this.fb.nonNullable.control<SoilType>(SoilType.Chernozem, { validators: [Validators.required] }),
     seededAreaHectares: this.fb.nonNullable.control<number>(1, { validators: [Validators.required, Validators.min(0.01)] }),
     budgetMdl: this.fb.control<number | null>(null)
   });
 
-  private readonly baseRegionFill = '#dde5ef';
-  private readonly activeRegionFill = '#16a34a';
-  private mapPathElements: SVGPathElement[] = [];
-  private readonly maxMapCacheRetries = 10;
-  private readonly localityIdToSvgId: Record<number, string> = {
-    1: 'MD-CU',
-    2: 'MD-BA',
-    3: 'MD-BD',
-    4: 'MD-CM',
-    5: 'MD-SN',
-    6: 'MD-CA',
-    7: 'MD-UN',
-    8: 'MD-SO',
-    9: 'MD-OR',
-    10: 'MD-ED',
-    11: 'MD-HI',
-    12: 'MD-ST',
-    13: 'MD-CS'
-  };
+  private mapbox: typeof import('mapbox-gl')['default'] | null = null;
+  private map: MapboxMap | null = null;
+  private pointMarker: MapboxMarker | null = null;
+  private geoJsonData: GeoJsonFeatureCollection | null = null;
+  private hoveredRegionKey: string | null = null;
+  private selectedRegionKey: string | null = null;
+  private selectedPoint: { latitude: number; longitude: number } | null = null;
 
-  private readonly regionAliasToSvgId: Record<string, string> = {
-    'anenii noi': 'MD-AN',
-    'balti': 'MD-BA',
-    'balti municipality': 'MD-BA',
-    'bender': 'MD-BD',
-    'tighina': 'MD-BD',
-    'briceni': 'MD-BR',
-    'basarabeasca': 'MD-BS',
-    'cahul': 'MD-CA',
-    'calarasi': 'MD-CL',
-    'calarasi district': 'MD-CL',
-    'cimislia': 'MD-CM',
-    'ci mislia': 'MD-CM',
-    'criuleni': 'MD-CR',
-    'causeni': 'MD-CS',
-    'cantemir': 'MD-CT',
-    'chisinau': 'MD-CU',
-    'chi inau': 'MD-CU',
-    'drochia': 'MD-DR',
-    'donduseni': 'MD-DO',
-    'dubasari': 'MD-DU',
-    'edinet': 'MD-ED',
-    'falesti': 'MD-FA',
-    'floresti': 'MD-FL',
-    'gagauzia': 'MD-GA',
-    'utag': 'MD-GA',
-    'uta gagauzia': 'MD-GA',
-    'glodeni': 'MD-GL',
-    'hincesti': 'MD-HI',
-    'ialoveni': 'MD-IA',
-    'leova': 'MD-LE',
-    'nisporeni': 'MD-NI',
-    'ocnita': 'MD-OC',
-    'orhei': 'MD-OR',
-    'rezina': 'MD-RE',
-    'riscani': 'MD-RI',
-    'soldanesti': 'MD-SD',
-    'singerei': 'MD-SI',
-    'stinga nistrului': 'MD-SN',
-    'transnistria': 'MD-SN',
-    'soroca': 'MD-SO',
-    'straseni': 'MD-ST',
-    'stefan voda': 'MD-SV',
-    'stefan voda district': 'MD-SV',
-    'taraclia': 'MD-TA',
-    'telenesti': 'MD-TE',
-    'ungheni': 'MD-UN'
-  };
+  private readonly regionSourceId = 'regions-source';
+  private readonly regionFillLayerId = 'regions-fill';
+  private readonly regionLineLayerId = 'regions-line';
+  private readonly regionHoverLayerId = 'regions-hover';
+  private readonly regionSelectedLayerId = 'regions-selected';
 
   ngOnInit(): void {
-    this.loadMapSvg();
     this.loadSelectOptions();
     this.configureBudgetValidation(this.form.controls.purpose.value);
+    this.configureSelectionModeValidation(this.form.controls.selectionMode.value);
+
     this.form.controls.purpose.valueChanges.subscribe((purpose) => {
       this.configureBudgetValidation(purpose);
       this.cdr.markForCheck();
     });
 
-    this.form.controls.localityId.valueChanges.subscribe(() => {
-      this.highlightSelectedRegion();
+    this.form.controls.selectionMode.valueChanges.subscribe((mode) => {
+      this.configureSelectionModeValidation(mode);
+
+      if (mode === 'point') {
+        this.hoveredRegionKey = null;
+      }
+
+      this.applyRegionLayerFilters();
+      this.updateMapHint();
+      this.cdr.markForCheck();
+    });
+
+    this.form.controls.regionKey.valueChanges.subscribe((regionKey) => {
+      if (!regionKey) {
+        return;
+      }
+
+      this.selectedRegionKey = regionKey;
+      this.applyRegionLayerFilters();
+      this.zoomToRegion(regionKey);
+      this.updateMapHint();
+      this.cdr.markForCheck();
     });
   }
 
   ngAfterViewInit(): void {
-    this.onMapLoad();
+    this.loadMapResourcesAndInit();
   }
 
-  onMapLoad(): void {
-    this.cacheMapPaths();
-    this.highlightSelectedRegion();
-    this.cdr.markForCheck();
+  ngOnDestroy(): void {
+    this.pointMarker?.remove();
+    this.map?.remove();
   }
 
   submit(): void {
@@ -158,8 +161,22 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
     }
 
     const formValue = this.form.getRawValue();
-    if (!formValue.localityId || formValue.seasonId === null) {
-      this.requestError = 'Please select region and season.';
+    if (formValue.seasonId === null) {
+      this.requestError = 'Please select season.';
+      return;
+    }
+
+    const payloadBase = {
+      userId: this.authService.getUserId() ?? undefined,
+      purpose: formValue.purpose,
+      seasonId: formValue.seasonId,
+      soilTypeId: formValue.soilTypeId,
+      seededAreaHectares: formValue.seededAreaHectares,
+      budgetMdl: formValue.purpose === 'profit' ? formValue.budgetMdl : null
+    };
+
+    const payload = this.buildRequestPayload(formValue.selectionMode, payloadBase);
+    if (!payload) {
       return;
     }
 
@@ -167,14 +184,7 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
     this.requestError = '';
     this.result = null;
 
-    this.cropRecommendationApi.recommendCategorized({
-      purpose: formValue.purpose,
-      localityId: formValue.localityId,
-      seasonId: formValue.seasonId,
-      soilTypeId: formValue.soilTypeId,
-      seededAreaHectares: formValue.seededAreaHectares,
-      budgetMdl: formValue.purpose === 'profit' ? formValue.budgetMdl : null
-    }).subscribe({
+    this.cropRecommendationApi.recommendCategorized(payload).subscribe({
       next: (response) => {
         this.result = this.categorizeRecommendations(response);
         this.isSubmitting = false;
@@ -186,14 +196,6 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
         this.cdr.detectChanges();
       }
     });
-  }
-
-  onLocalitySelectionChange(): void {
-    if (!this.mapPathElements.length) {
-      this.cacheMapPaths();
-    }
-
-    this.highlightSelectedRegion();
   }
 
   formatOptions(items: CropRecommendationItemDto[]): string {
@@ -208,8 +210,16 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
     return this.form.controls.purpose.value === 'profit';
   }
 
+  get mode(): SelectionMode {
+    return this.form.controls.selectionMode.value;
+  }
+
   trackById(_: number, item: SeasonDto | LocalityDto | { id: SoilType | RecommendationPurpose }): number | string {
     return item.id;
+  }
+
+  trackByRegionKey(_: number, item: RegionOption): string {
+    return item.key;
   }
 
   private loadSelectOptions(): void {
@@ -225,12 +235,11 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
         this.seasons = seasons;
 
         this.form.patchValue({
-          localityId: localities.length ? localities[0].id : null,
           seasonId: seasons.length ? seasons[0].id : null
         });
 
         this.isLoadingOptions = false;
-        this.highlightSelectedRegion();
+        this.updateMapHint();
         this.cdr.detectChanges();
       },
       error: (error: HttpErrorResponse) => {
@@ -254,138 +263,659 @@ export class HartaPageComponent implements OnInit, AfterViewInit {
     budgetControl.updateValueAndValidity({ emitEvent: false });
   }
 
-  private cacheMapPaths(): void {
-    const host = this.mapHost?.nativeElement;
+  private configureSelectionModeValidation(mode: SelectionMode): void {
+    const regionControl = this.form.controls.regionKey;
 
-    if (!host) {
-      this.mapPathElements = [];
-      return;
+    if (mode === 'region') {
+      regionControl.setValidators([Validators.required]);
+    } else {
+      regionControl.clearValidators();
     }
 
-    this.mapPathElements = Array.from(host.querySelectorAll('path'));
+    regionControl.updateValueAndValidity({ emitEvent: false });
   }
 
-  private highlightSelectedRegion(): void {
-    if (!this.mapPathElements.length) {
-      this.cacheMapPaths();
-    }
+  private loadMapResourcesAndInit(): void {
+    this.isMapLoading = true;
 
-    const selectedLocalityId = this.form.controls.localityId.value;
-    const selectedLocality = this.localities.find((item) => item.id === selectedLocalityId);
-    const candidates = [
-      this.normalizeRegionName(selectedLocality?.region ?? ''),
-      this.normalizeRegionName(selectedLocality?.name ?? '')
-    ].filter(Boolean);
-
-    const byLocalityId = selectedLocalityId ? this.localityIdToSvgId[selectedLocalityId] : undefined;
-    const dictionaryMatchId = byLocalityId ?? this.findSvgIdByAliases(candidates);
-
-    const host = this.mapHost?.nativeElement;
-    if (!this.mapPathElements.length || !host) {
-      this.cdr.markForCheck();
-      return;
-    }
-
-    let matchedPath: SVGPathElement | null = null;
-
-    this.mapPathElements.forEach((pathElement) => {
-      pathElement.style.transition = 'fill 120ms ease-in-out';
-      pathElement.style.setProperty('fill', this.baseRegionFill, 'important');
-      pathElement.style.setProperty('stroke', '#ffffff', 'important');
-      pathElement.style.setProperty('stroke-width', '1', 'important');
-      pathElement.setAttribute('fill', this.baseRegionFill);
-      pathElement.setAttribute('stroke', '#ffffff');
-      pathElement.setAttribute('stroke-width', '1');
-
-      if (!candidates.length) {
-        return;
+    forkJoin({
+      token: this.loadMapboxToken(),
+      geojson: this.loadGeoJson()
+    }).subscribe({
+      next: ({ token, geojson }) => {
+        this.geoJsonData = this.prepareGeoJson(geojson);
+        this.buildRegionOptions();
+        void this.initializeMap(token);
+      },
+      error: (error: unknown) => {
+        this.isMapLoading = false;
+        this.requestError = this.getErrorMessage(error, 'Failed to initialize map resources.');
+        this.cdr.detectChanges();
       }
-
     });
-
-    if (dictionaryMatchId) {
-      matchedPath = host.querySelector(`path[id="${dictionaryMatchId}"]`);
-    }
-
-    if (!matchedPath && candidates.length) {
-      matchedPath = this.mapPathElements.find((pathElement) => {
-        const title = this.normalizeRegionName(pathElement.getAttribute('title') ?? '');
-
-        return candidates.some((candidate) => title === candidate);
-      }) ?? null;
-    }
-
-    if (matchedPath) {
-      matchedPath.style.setProperty('fill', this.activeRegionFill, 'important');
-      matchedPath.setAttribute('fill', this.activeRegionFill);
-    }
-
-    this.cdr.markForCheck();
   }
 
-  private normalizeRegionName(value: string): string {
-    return value
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .replace(/[^\p{L}\p{N}]+/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-  }
+  private loadMapboxToken() {
+    return this.http.get('/secrets/mapbox.txt', { responseType: 'text' }).pipe(
+      map((token) => {
+        const cleaned = token.trim();
 
-  private findSvgIdByAliases(candidates: string[]): string | null {
-    for (const candidate of candidates) {
-      const direct = this.regionAliasToSvgId[candidate];
-      if (direct) {
-        return direct;
-      }
-
-      for (const [alias, svgId] of Object.entries(this.regionAliasToSvgId)) {
-        if (candidate === alias) {
-          return svgId;
+        if (!cleaned) {
+          throw new Error('Mapbox token file is empty.');
         }
+
+        return cleaned;
+      })
+    );
+  }
+
+  private loadGeoJson() {
+    return this.http.get<GeoJsonFeatureCollection>('/export.geojson');
+  }
+
+  private prepareGeoJson(data: GeoJsonFeatureCollection): GeoJsonFeatureCollection {
+    const features = data.features
+      .filter((feature) => feature.geometry?.type === 'Polygon' || feature.geometry?.type === 'MultiPolygon')
+      .map((feature, index) => {
+        const key = this.getFeatureKey(feature, index);
+        return {
+          ...feature,
+          properties: {
+            ...feature.properties,
+            _regionKey: key,
+            _regionLabel: this.getFeatureLabel(feature, key)
+          }
+        };
+      });
+
+    return {
+      type: 'FeatureCollection',
+      features
+    };
+  }
+
+  private getFeatureKey(feature: GeoJsonFeature, index: number): string {
+    const id = feature.properties['@id'];
+    if (typeof id === 'string' && id.trim()) {
+      return id.trim();
+    }
+
+    const name = feature.properties['name'];
+    if (typeof name === 'string' && name.trim()) {
+      return `${this.normalize(name)}-${index}`;
+    }
+
+    return `region-${index}`;
+  }
+
+  private getFeatureLabel(feature: GeoJsonFeature, fallback: string): string {
+    const rawName = this.getPreferredFeatureName(feature);
+
+    if (!rawName) {
+      return `Region ${fallback}`;
+    }
+
+    const prefix = this.resolveRegionPrefix(feature);
+    const name = this.stripAdministrativeWords(rawName);
+
+    return `${prefix}${name}`.trim();
+  }
+
+  private containsCyrillic(value: string): boolean {
+    return /[\u0400-\u04FF]/.test(value);
+  }
+
+  private getPreferredFeatureName(feature: GeoJsonFeature): string | null {
+    const candidates = [
+      feature.properties['name:en'],
+      feature.properties['short_name'],
+      feature.properties['name'],
+      feature.properties['official_name']
+    ];
+
+    for (const candidate of candidates) {
+      if (typeof candidate !== 'string') {
+        continue;
       }
+
+      const cleaned = candidate.trim();
+      if (!cleaned || this.containsCyrillic(cleaned)) {
+        continue;
+      }
+
+      return cleaned;
     }
 
     return null;
   }
 
-  private getErrorMessage(error: HttpErrorResponse, fallback: string): string {
-    if (error.error && typeof error.error === 'object' && 'message' in error.error) {
-      return String(error.error.message);
+  private resolveRegionPrefix(feature: GeoJsonFeature): string {
+    const place = this.normalize(String(feature.properties['place'] ?? ''));
+    const namePrefix = this.normalize(String(feature.properties['name:prefix'] ?? ''));
+    const adminLevel = String(feature.properties['admin_level'] ?? '').trim();
+
+    if (namePrefix.includes('raion') || namePrefix.includes('district')) {
+      return 'r. ';
+    }
+
+    if (place === 'borough' || namePrefix.includes('sector')) {
+      return 'sect. ';
+    }
+
+    if (place === 'village' || place === 'hamlet' || namePrefix.includes('sat')) {
+      return 'sat ';
+    }
+
+    if (place === 'town' || place === 'city' || namePrefix.includes('oras') || namePrefix.includes('orash')) {
+      return 'or. ';
+    }
+
+    if (place === 'municipality' || namePrefix.includes('municip')) {
+      return 'mun. ';
+    }
+
+    if (namePrefix.includes('comuna') || namePrefix.includes('commune')) {
+      return 'com. ';
+    }
+
+    if (adminLevel === '8') {
+      return 'r. ';
+    }
+
+    if (adminLevel === '9') {
+      return 'sat ';
+    }
+
+    return 'reg. ';
+  }
+
+  private stripAdministrativeWords(value: string): string {
+    const stripped = value
+      .replace(/^(satul|sat|orașul|orasul|oraș|oras|municipiul|municipiu|comuna|raionul|sectorul|districtul)\s+/iu, '')
+      .replace(/^(village|town|city|municipality|district|sector)\s+/iu, '')
+      .replace(/\s+(village|town|city|municipality|district|sector)$/iu, '')
+      .trim();
+
+    return stripped || value.trim();
+  }
+
+  private buildRegionOptions(): void {
+    if (!this.geoJsonData) {
+      this.regionOptions = [];
+      return;
+    }
+
+    this.regionOptions = this.geoJsonData.features
+      .map((feature) => {
+        const key = feature.properties['_regionKey'];
+        const label = feature.properties['_regionLabel'];
+
+        return {
+          key: typeof key === 'string' ? key : '',
+          label: typeof label === 'string' ? label : 'Unknown region'
+        };
+      })
+      .filter((item) => item.key)
+      .sort((a, b) => a.label.localeCompare(b.label));
+
+    if (!this.form.controls.regionKey.value && this.regionOptions.length) {
+      this.form.controls.regionKey.setValue(this.regionOptions[0].key, { emitEvent: false });
+      this.selectedRegionKey = this.regionOptions[0].key;
+    }
+  }
+
+  private async initializeMap(token: string): Promise<void> {
+    try {
+      const mapboxModule = await import('mapbox-gl');
+      this.mapbox = mapboxModule.default;
+      this.mapbox.accessToken = token;
+    } catch (error) {
+      this.isMapLoading = false;
+      this.requestError = this.getErrorMessage(error, 'Failed to load Mapbox library.');
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const host = this.mapContainer?.nativeElement;
+    if (!host || !this.geoJsonData || !this.mapbox) {
+      this.isMapLoading = false;
+      this.requestError = 'Map container is not available.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.map = new this.mapbox.Map({
+      container: host,
+      style: 'mapbox://styles/mapbox/light-v11',
+      center: [28.55, 47.2],
+      zoom: 6.6
+    });
+
+    this.map.on('load', () => {
+      if (!this.map || !this.geoJsonData) {
+        return;
+      }
+
+      this.map.addSource(this.regionSourceId, {
+        type: 'geojson',
+        data: this.geoJsonData as unknown as GeoJSON.FeatureCollection
+      });
+
+      this.map.addLayer({
+        id: this.regionFillLayerId,
+        type: 'fill',
+        source: this.regionSourceId,
+        paint: {
+          'fill-color': '#93c5fd',
+          'fill-opacity': 0.22
+        }
+      });
+
+      this.map.addLayer({
+        id: this.regionHoverLayerId,
+        type: 'fill',
+        source: this.regionSourceId,
+        paint: {
+          'fill-color': '#16a34a',
+          'fill-opacity': 0.45
+        },
+        filter: ['==', ['get', '_regionKey'], '']
+      });
+
+      this.map.addLayer({
+        id: this.regionSelectedLayerId,
+        type: 'fill',
+        source: this.regionSourceId,
+        paint: {
+          'fill-color': '#15803d',
+          'fill-opacity': 0.5
+        },
+        filter: ['==', ['get', '_regionKey'], this.selectedRegionKey ?? '']
+      });
+
+      this.map.addLayer({
+        id: this.regionLineLayerId,
+        type: 'line',
+        source: this.regionSourceId,
+        paint: {
+          'line-color': '#0f172a',
+          'line-width': 1
+        }
+      });
+
+      this.map.on('mousemove', this.regionFillLayerId, (event) => {
+        if (this.mode === 'point') {
+          this.map?.getCanvas().style.setProperty('cursor', '');
+          return;
+        }
+
+        const feature = event.features?.[0] as GeoJSON.Feature | undefined;
+        const regionKey = feature?.properties?.['_regionKey'];
+
+        if (typeof regionKey === 'string') {
+          this.hoveredRegionKey = regionKey;
+          this.applyRegionLayerFilters();
+        }
+
+        this.map?.getCanvas().style.setProperty('cursor', 'pointer');
+      });
+
+      this.map.on('mouseleave', this.regionFillLayerId, () => {
+        this.hoveredRegionKey = null;
+        this.applyRegionLayerFilters();
+        this.map?.getCanvas().style.setProperty('cursor', '');
+      });
+
+      this.map.on('click', this.regionFillLayerId, (event) => {
+        if (this.mode !== 'region') {
+          return;
+        }
+
+        const feature = event.features?.[0] as GeoJSON.Feature | undefined;
+        const regionKey = feature?.properties?.['_regionKey'];
+        if (typeof regionKey !== 'string') {
+          return;
+        }
+
+        this.form.controls.regionKey.setValue(regionKey);
+      });
+
+      this.map.on('click', (event) => {
+        if (this.mode !== 'point') {
+          return;
+        }
+
+        this.selectPoint(event.lngLat.lng, event.lngLat.lat);
+      });
+
+      const bounds = this.computeFeatureBounds(this.geoJsonData.features);
+      if (bounds) {
+        this.map.fitBounds(bounds, { padding: 24, duration: 0 });
+      }
+
+      this.applyRegionLayerFilters();
+      if (this.selectedRegionKey) {
+        this.zoomToRegion(this.selectedRegionKey);
+      }
+
+      this.isMapLoading = false;
+      this.updateMapHint();
+      this.cdr.detectChanges();
+    });
+  }
+
+  private applyRegionLayerFilters(): void {
+    if (!this.map || !this.map.getLayer(this.regionHoverLayerId) || !this.map.getLayer(this.regionSelectedLayerId)) {
+      return;
+    }
+
+    if (this.mode === 'point') {
+      this.map.setFilter(this.regionHoverLayerId, ['==', ['get', '_regionKey'], '']);
+      this.map.setFilter(this.regionSelectedLayerId, ['==', ['get', '_regionKey'], '']);
+      return;
+    }
+
+    this.map.setFilter(this.regionHoverLayerId, ['==', ['get', '_regionKey'], this.hoveredRegionKey ?? '']);
+    this.map.setFilter(this.regionSelectedLayerId, ['==', ['get', '_regionKey'], this.selectedRegionKey ?? '']);
+  }
+
+  private getErrorMessage(error: unknown, fallback: string): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.error && typeof error.error === 'object' && 'message' in error.error && error.error.message) {
+        return String(error.error.message);
+      }
+
+      if (typeof error.error === 'string' && error.error.trim()) {
+        return error.error;
+      }
+    }
+
+    if (error instanceof Error && error.message.trim()) {
+      return error.message;
     }
 
     return fallback;
   }
 
-  private loadMapSvg(): void {
-    this.http.get('/moldova.svg', { responseType: 'text' }).pipe(
-      catchError(() => this.http.get('moldova.svg', { responseType: 'text' }))
-    ).subscribe({
-      next: (svgMarkup) => {
-        this.mapSvgMarkup = this.sanitizer.bypassSecurityTrustHtml(svgMarkup);
-        this.cdr.detectChanges();
-        this.retryMapCacheAndHighlight();
-      },
-      error: () => {
-        this.requestError = 'Failed to load Moldova map SVG.';
-        this.cdr.detectChanges();
-      }
-    });
+  private normalize(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
-  private retryMapCacheAndHighlight(attempt = 0): void {
-    this.cacheMapPaths();
-    this.highlightSelectedRegion();
+  private getFeatureByKey(regionKey: string): GeoJsonFeature | null {
+    if (!this.geoJsonData) {
+      return null;
+    }
 
-    if (this.mapPathElements.length > 0 || attempt >= this.maxMapCacheRetries) {
-      this.cdr.markForCheck();
+    return this.geoJsonData.features.find((item) => item.properties['_regionKey'] === regionKey) ?? null;
+  }
+
+  private zoomToRegion(regionKey: string): void {
+    const feature = this.getFeatureByKey(regionKey);
+    if (!feature || !this.map) {
       return;
     }
 
-    setTimeout(() => {
-      this.retryMapCacheAndHighlight(attempt + 1);
-    }, 80);
+    const bounds = this.computeFeatureBounds([feature]);
+    if (!bounds) {
+      return;
+    }
+
+    this.map.fitBounds(bounds, { padding: 32, duration: 280 });
+  }
+
+  private computeFeatureBounds(features: GeoJsonFeature[]): [[number, number], [number, number]] | null {
+    let minLng = Number.POSITIVE_INFINITY;
+    let maxLng = Number.NEGATIVE_INFINITY;
+    let minLat = Number.POSITIVE_INFINITY;
+    let maxLat = Number.NEGATIVE_INFINITY;
+
+    for (const feature of features) {
+      const coordinates = this.flattenCoordinates(feature.geometry);
+
+      for (const [lng, lat] of coordinates) {
+        minLng = Math.min(minLng, lng);
+        maxLng = Math.max(maxLng, lng);
+        minLat = Math.min(minLat, lat);
+        maxLat = Math.max(maxLat, lat);
+      }
+    }
+
+    if (!Number.isFinite(minLng) || !Number.isFinite(minLat) || !Number.isFinite(maxLng) || !Number.isFinite(maxLat)) {
+      return null;
+    }
+
+    return [
+      [minLng, minLat],
+      [maxLng, maxLat]
+    ];
+  }
+
+  private flattenCoordinates(geometry: GeoJsonGeometry): Array<[number, number]> {
+    if (geometry.type === 'Polygon') {
+      return (geometry.coordinates as number[][][])
+        .flat()
+        .map(([lng, lat]) => [lng, lat] as [number, number]);
+    }
+
+    return (geometry.coordinates as number[][][][])
+      .flat(2)
+      .map(([lng, lat]) => [lng, lat] as [number, number]);
+  }
+
+  private selectPoint(longitude: number, latitude: number): void {
+    this.selectedPoint = { latitude, longitude };
+    this.selectedPointLabel = `Selected point: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+
+    if (!this.map) {
+      return;
+    }
+
+    if (!this.pointMarker) {
+      this.pointMarker = new this.mapbox!.Marker({ color: '#ef4444' });
+    }
+
+    this.pointMarker.setLngLat([longitude, latitude]).addTo(this.map);
+    this.updateMapHint();
+    this.cdr.markForCheck();
+  }
+
+  private buildRequestPayload(
+    mode: SelectionMode,
+    basePayload: {
+      userId?: string;
+      purpose: RecommendationPurpose;
+      seasonId: number;
+      soilTypeId: SoilType;
+      seededAreaHectares: number;
+      budgetMdl: number | null;
+    }
+  ) {
+    if (mode === 'point') {
+      if (!this.selectedPoint) {
+        this.requestError = 'Set a point on map first.';
+        return null;
+      }
+
+      const nearest = this.findNearestLocality(this.selectedPoint.longitude, this.selectedPoint.latitude);
+      if (!nearest) {
+        this.requestError = 'No locality found in database for selected point.';
+        return null;
+      }
+
+      return {
+        ...basePayload,
+        localityId: nearest.id,
+        latitude: this.selectedPoint.latitude,
+        longitude: this.selectedPoint.longitude
+      };
+    }
+
+    const regionKey = this.form.controls.regionKey.value;
+    if (!regionKey) {
+      this.requestError = 'Select a region from dropdown or click region on map.';
+      return null;
+    }
+
+    const feature = this.getFeatureByKey(regionKey);
+    if (!feature) {
+      this.requestError = 'Selected region is missing in GeoJSON.';
+      return null;
+    }
+
+    const regionCenter = this.computeFeatureCenter(feature);
+    const localityMatch = this.findLocalityForFeature(feature);
+
+    if (localityMatch) {
+      return {
+        ...basePayload,
+        localityId: localityMatch.id,
+        latitude: null,
+        longitude: null
+      };
+    }
+
+    const nearest = this.findNearestLocality(regionCenter.longitude, regionCenter.latitude);
+    if (!nearest) {
+      this.requestError = 'No locality found in database for selected region.';
+      return null;
+    }
+
+    return {
+      ...basePayload,
+      localityId: nearest.id,
+      latitude: regionCenter.latitude,
+      longitude: regionCenter.longitude
+    };
+  }
+
+  private computeFeatureCenter(feature: GeoJsonFeature): { latitude: number; longitude: number } {
+    const coordinates = this.flattenCoordinates(feature.geometry);
+
+    if (!coordinates.length) {
+      return { latitude: 47.2, longitude: 28.55 };
+    }
+
+    let lngSum = 0;
+    let latSum = 0;
+
+    for (const [lng, lat] of coordinates) {
+      lngSum += lng;
+      latSum += lat;
+    }
+
+    return {
+      longitude: lngSum / coordinates.length,
+      latitude: latSum / coordinates.length
+    };
+  }
+
+  private extractFeatureNames(feature: GeoJsonFeature): string[] {
+    const candidates = [
+      feature.properties['_regionLabel'],
+      feature.properties['name'],
+      feature.properties['name:en'],
+      feature.properties['short_name'],
+      feature.properties['official_name']
+    ];
+
+    return candidates
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((item) => this.normalize(item));
+  }
+
+  private findLocalityForFeature(feature: GeoJsonFeature): LocalityDto | null {
+    const featureNames = this.extractFeatureNames(feature);
+    if (!featureNames.length) {
+      return null;
+    }
+
+    const exactMatch = this.localities.find((locality) => {
+      const localityName = this.normalize(locality.name);
+      const regionName = this.normalize(locality.region);
+
+      return featureNames.includes(localityName) || featureNames.includes(regionName);
+    });
+
+    if (exactMatch) {
+      return exactMatch;
+    }
+
+    return this.localities.find((locality) => {
+      const localityName = this.normalize(locality.name);
+      const regionName = this.normalize(locality.region);
+
+      return featureNames.some((name) => name.includes(localityName) || name.includes(regionName));
+    }) ?? null;
+  }
+
+  private findNearestLocality(longitude: number, latitude: number): LocalityDto | null {
+    if (!this.localities.length) {
+      return null;
+    }
+
+    let closest: LocalityDto | null = null;
+    let minDistance = Number.POSITIVE_INFINITY;
+
+    for (const locality of this.localities) {
+      const distance = this.calculateDistanceKm(latitude, longitude, locality.latitude, locality.longitude);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closest = locality;
+      }
+    }
+
+    return closest;
+  }
+
+  private calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const toRad = (value: number) => (value * Math.PI) / 180;
+
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return 6371 * c;
+  }
+
+  private updateMapHint(): void {
+    if (this.mode === 'point') {
+      this.mapHint = this.selectedPoint
+        ? `Point mode active. ${this.selectedPointLabel}`
+        : 'Point mode active. Click map to set exact coordinates.';
+      return;
+    }
+
+    const region = this.regionOptions.find((option) => option.key === this.form.controls.regionKey.value);
+    this.mapHint = region
+      ? `Region mode active. Selected region: ${region.label}.`
+      : 'Region mode active. Select region from dropdown or by clicking map polygon.';
+  }
+
+  onRegionSelectionChange(): void {
+    const regionKey = this.form.controls.regionKey.value;
+    if (!regionKey) {
+      return;
+    }
+
+    this.selectedRegionKey = regionKey;
+    this.applyRegionLayerFilters();
+    this.zoomToRegion(regionKey);
+    this.updateMapHint();
+    this.cdr.markForCheck();
+  }
+
+  onModeSelectionChange(): void {
+    this.updateMapHint();
+    this.cdr.markForCheck();
   }
 
   private categorizeRecommendations(items: CropRecommendationItemDto[]): {

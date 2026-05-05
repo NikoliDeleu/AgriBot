@@ -9,13 +9,39 @@
     <p class="loading">Loading options...</p>
   } @else {
     <div class="layout">
-      <div class="map-panel" aria-label="Moldova map panel">
-        <div
-          #moldovaMapHost
-          class="moldova-map"
-          aria-label="Map of Moldova"
-          [innerHTML]="mapSvgMarkup"
-        ></div>
+      <div class="map-panel" aria-label="Interactive map panel">
+        <div class="map-toolbar" [formGroup]="form">
+          <label>
+            Selection mode
+            <select formControlName="selectionMode" (change)="onModeSelectionChange()">
+              <option value="region">Region</option>
+              <option value="point">Point on map</option>
+            </select>
+          </label>
+
+          @if (mode === 'region') {
+            <label>
+              Region
+              <select formControlName="regionKey" (change)="onRegionSelectionChange()">
+                @for (region of regionOptions; track trackByRegionKey($index, region)) {
+                  <option [value]="region.key">{{ region.label }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+
+        <p class="map-hint">{{ mapHint }}</p>
+
+        @if (isMapLoading) {
+          <p class="loading">Loading map...</p>
+        }
+
+        <div #mapContainer class="moldova-map" aria-label="Mapbox map of Moldova"></div>
+
+        @if (mode === 'point' && selectedPointLabel) {
+          <p class="point-label">{{ selectedPointLabel }}</p>
+        }
       </div>
 
       <div class="right-panel">
@@ -25,15 +51,6 @@
             <select formControlName="purpose">
               @for (purpose of purposeOptions; track trackById($index, purpose)) {
                 <option [ngValue]="purpose.id">{{ purpose.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label>
-            Region
-            <select formControlName="localityId" (change)="onLocalitySelectionChange()">
-              @for (locality of localities; track trackById($index, locality)) {
-                <option [ngValue]="locality.id">{{ locality.region }} - {{ locality.name }}</option>
               }
             </select>
           </label>

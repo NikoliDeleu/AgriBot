@@ -8,6 +8,12 @@
     public UserRole Role { get; set; }
     
     public bool IsSubscribedToNotifications { get; set; } = false;
+    
+    public string? TelegramHandle { get; set; }
+    
+    // Telegram Bot API requires ChatId (a number like 123456789) to send messages, 
+    // handle (@username) alone is not enough for bots to initiate chats.
+    public string? TelegramChatId { get; set; } 
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

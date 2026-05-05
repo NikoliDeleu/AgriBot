@@ -1,16 +1,33 @@
 <section>
   <h2>Options</h2>
 
-  <label class="profile-option-item" for="subscribed-toggle">
-    <input
-      id="subscribed-toggle"
-      type="checkbox"
-      [checked]="isSubscribed"
-      [disabled]="isLoadingSubscription"
-      (change)="onSubscriptionToggle($event)"
-    />
-    <span>subscribed</span>
-  </label>
+  <form class="profile-settings-form" [formGroup]="form" (ngSubmit)="saveSettings()">
+    <label class="profile-option-item" for="subscribed-toggle">
+      <input
+        id="subscribed-toggle"
+        type="checkbox"
+        formControlName="isSubscribedToNotifications"
+        [disabled]="isLoadingSubscription"
+      />
+      <span>Receive emergency weather alerts in Telegram</span>
+    </label>
+
+    <label class="profile-option-input" for="telegram-handle">
+      Your Telegram username (for example, @username)
+      <input
+        id="telegram-handle"
+        type="text"
+        formControlName="telegramHandle"
+        [disabled]="isLoadingSubscription"
+        placeholder="@username"
+        autocomplete="off"
+      />
+    </label>
+
+    <button class="btn" type="submit" [disabled]="isLoadingSubscription">
+      {{ isLoadingSubscription ? 'Saving...' : 'Save' }}
+    </button>
+  </form>
 
   @if (isLoadingSubscription) {
     <p class="hint">Updating subscription...</p>
@@ -18,5 +35,13 @@
     <p class="error">{{ subscriptionError }}</p>
   } @else if (subscriptionMessage) {
     <p class="hint">{{ subscriptionMessage }}</p>
+  }
+
+  @if (showTelegramInstruction) {
+    <p class="telegram-success-hint">
+      Great! To finish linking and start receiving notifications, open our bot
+      <a href="https://t.me/Niko_AgriBot" target="_blank" rel="noopener noreferrer">@Niko_AgriBot</a>
+      and press Start.
+    </p>
   }
 </section>

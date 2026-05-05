@@ -31,6 +31,10 @@ namespace AgriSense.API.Controllers
                 SeedPricePerHectareMdl = c.SeedPricePerHectareMdl,
                 ProductPricePerTonMdl = c.ProductPricePerTonMdl,
                 LikeabilityModifier = c.LikeabilityModifier,
+                MinPh = c.MinPh,
+                MaxPh = c.MaxPh,
+                MinSoc = c.MinSoc,
+                MaxSoc = c.MaxSoc,
                 SuitableSeasonId = c.SuitableSeasonId
             });
 
@@ -55,6 +59,10 @@ namespace AgriSense.API.Controllers
                 SeedPricePerHectareMdl = crop.SeedPricePerHectareMdl,
                 ProductPricePerTonMdl = crop.ProductPricePerTonMdl,
                 LikeabilityModifier = crop.LikeabilityModifier,
+                MinPh = crop.MinPh,
+                MaxPh = crop.MaxPh,
+                MinSoc = crop.MinSoc,
+                MaxSoc = crop.MaxSoc,
                 SuitableSeasonId = crop.SuitableSeasonId
             };
 
@@ -75,6 +83,10 @@ namespace AgriSense.API.Controllers
                 SeedPricePerHectareMdl = createDto.SeedPricePerHectareMdl,
                 ProductPricePerTonMdl = createDto.ProductPricePerTonMdl,
                 LikeabilityModifier = createDto.LikeabilityModifier,
+                MinPh = createDto.MinPh,
+                MaxPh = createDto.MaxPh,
+                MinSoc = createDto.MinSoc,
+                MaxSoc = createDto.MaxSoc,
                 SuitableSeasonId = createDto.SuitableSeasonId
             };
 
@@ -91,6 +103,10 @@ namespace AgriSense.API.Controllers
                 SeedPricePerHectareMdl = createdCrop.SeedPricePerHectareMdl,
                 ProductPricePerTonMdl = createdCrop.ProductPricePerTonMdl,
                 LikeabilityModifier = createdCrop.LikeabilityModifier,
+                MinPh = createdCrop.MinPh,
+                MaxPh = createdCrop.MaxPh,
+                MinSoc = createdCrop.MinSoc,
+                MaxSoc = createdCrop.MaxSoc,
                 SuitableSeasonId = createdCrop.SuitableSeasonId
             };
 
@@ -116,6 +132,10 @@ namespace AgriSense.API.Controllers
             crop.SeedPricePerHectareMdl = updateDto.SeedPricePerHectareMdl;
             crop.ProductPricePerTonMdl = updateDto.ProductPricePerTonMdl;
             crop.LikeabilityModifier = updateDto.LikeabilityModifier;
+            crop.MinPh = updateDto.MinPh;
+            crop.MaxPh = updateDto.MaxPh;
+            crop.MinSoc = updateDto.MinSoc;
+            crop.MaxSoc = updateDto.MaxSoc;
             crop.SuitableSeasonId = updateDto.SuitableSeasonId;
 
             var updatedCrop = await _repository.UpdateAsync(crop);
@@ -131,6 +151,10 @@ namespace AgriSense.API.Controllers
                 SeedPricePerHectareMdl = updatedCrop.SeedPricePerHectareMdl,
                 ProductPricePerTonMdl = updatedCrop.ProductPricePerTonMdl,
                 LikeabilityModifier = updatedCrop.LikeabilityModifier,
+                MinPh = updatedCrop.MinPh,
+                MaxPh = updatedCrop.MaxPh,
+                MinSoc = updatedCrop.MinSoc,
+                MaxSoc = updatedCrop.MaxSoc,
                 SuitableSeasonId = updatedCrop.SuitableSeasonId
             };
 

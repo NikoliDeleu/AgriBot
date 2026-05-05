@@ -30,6 +30,7 @@
     <Compile Include="Controllers\CulturesController.cs" />
     <Compile Include="Controllers\EmailSubscriptionController.cs" />
     <Compile Include="Controllers\LocalitiesController.cs" />
+    <Compile Include="Controllers\ProfileController.cs" />
     <Compile Include="Controllers\RegistrationController.cs" />
     <Compile Include="Controllers\SeasonsController.cs" />
     <Compile Include="Controllers\UserHistoryController.cs" />
@@ -41,6 +42,8 @@
     <Compile Include="Services\OllamaService.cs" />
     <Compile Include="Services\PasswordHasher.cs" />
     <Compile Include="Services\RegistrationService.cs" />
+    <Compile Include="Services\TelegramPollingService.cs" />
+    <Compile Include="Services\TelegramService.cs" />
     <Compile Include="Services\UserHistoryService.cs" />
     <Compile Include="Services\WeatherAlertBackgroundService.cs" />
     <Compile Include="Services\YieldPredictionService.cs" />

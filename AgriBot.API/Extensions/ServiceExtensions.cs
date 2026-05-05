@@ -19,7 +19,9 @@ namespace AgriSense.API.Extensions
             services.AddScoped<IUserHistoryService, UserHistoryService>();
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<IOllamaService, OllamaService>();
+            services.AddScoped<ITelegramService, TelegramService>();
             services.AddHostedService<EmailBackgroundService>();
+            services.AddHostedService<TelegramPollingService>();
             
             services.AddHttpClient<WeatherAlertBackgroundService>();
             services.AddHostedService<WeatherAlertBackgroundService>();

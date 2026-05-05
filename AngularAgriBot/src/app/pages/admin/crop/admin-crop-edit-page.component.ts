@@ -135,6 +135,10 @@ export class AdminCropEditPageComponent implements OnInit {
       return;
     }
 
+    if (!this.isValidCropPayload()) {
+      return;
+    }
+
     this.isSaving = true;
     this.requestError = '';
 
@@ -181,5 +185,49 @@ export class AdminCropEditPageComponent implements OnInit {
     }
 
     return fallback;
+  }
+
+  private isValidCropPayload(): boolean {
+    const {
+      minTemperature,
+      maxTemperature,
+      avgYieldPerHa,
+      seedPricePerHectareMdl,
+      productPricePerTonMdl,
+      likeabilityModifier,
+      suitableSeasonId
+    } = this.form;
+
+    if (!Number.isFinite(minTemperature) || !Number.isFinite(maxTemperature) || minTemperature > maxTemperature) {
+      this.requestError = 'Temperature range is invalid.';
+      return false;
+    }
+
+    if (!Number.isFinite(avgYieldPerHa) || avgYieldPerHa < 0) {
+      this.requestError = 'Average yield must be greater than or equal to 0.';
+      return false;
+    }
+
+    if (!Number.isFinite(seedPricePerHectareMdl) || seedPricePerHectareMdl < 0) {
+      this.requestError = 'Seed price must be greater than or equal to 0.';
+      return false;
+    }
+
+    if (!Number.isFinite(productPricePerTonMdl) || productPricePerTonMdl < 0) {
+      this.requestError = 'Product price must be greater than or equal to 0.';
+      return false;
+    }
+
+    if (!Number.isFinite(likeabilityModifier) || likeabilityModifier < 0 || likeabilityModifier > 100) {
+      this.requestError = 'Likeability modifier must be between 0 and 100.';
+      return false;
+    }
+
+    if (!Number.isInteger(suitableSeasonId) || suitableSeasonId < 0) {
+      this.requestError = 'Suitable season ID is invalid.';
+      return false;
+    }
+
+    return true;
   }
 }

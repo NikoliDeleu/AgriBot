@@ -18,6 +18,16 @@ namespace AgriSense.API.DTOs.CropRecommendation
         public int LocalityId { get; set; }
 
         /// <summary>
+        /// Exact Latitude from frontend (optional, overrides Locality lat)
+        /// </summary>
+        public double? Latitude { get; set; }
+
+        /// <summary>
+        /// Exact Longitude from frontend (optional, overrides Locality lon)
+        /// </summary>
+        public double? Longitude { get; set; }
+
+        /// <summary>
         /// Season ID (0 - Winter, 1 - Spring, 2 - Summer, 3 - Autumn)
         /// </summary>
         public int SeasonId { get; set; }

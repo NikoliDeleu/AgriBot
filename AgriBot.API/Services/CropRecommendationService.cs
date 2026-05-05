@@ -1,6 +1,11 @@
 using AgriSense.API.DTOs.CropRecommendation;
 using AgriSense.API.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace AgriSense.API.Services
 {
@@ -8,11 +13,22 @@ namespace AgriSense.API.Services
     {
         private readonly AgriSenseDbContext _context;
         private readonly IUserHistoryService _historyService;
+        private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IConfiguration _configuration;
+        private readonly IMemoryCache _cache;
 
-        public CropRecommendationService(AgriSenseDbContext context, IUserHistoryService historyService)
+        public CropRecommendationService(
+            AgriSenseDbContext context, 
+            IUserHistoryService historyService,
+            IHttpClientFactory httpClientFactory,
+            IConfiguration configuration,
+            IMemoryCache cache)
         {
             _context = context;
             _historyService = historyService;
+            _httpClientFactory = httpClientFactory;
+            _configuration = configuration;
+            _cache = cache;
         }
 
         public async Task<IEnumerable<CropRecommendationResponseDto>> GetCropRecommendationsAsync(CropRecommendationRequestDto request)
@@ -46,10 +62,20 @@ namespace AgriSense.API.Services
 
             var recommendations = new List<CropRecommendationResponseDto>();
 
+            // Fetch live API data once per batch
+            decimal dieselPrice = await GetDieselPriceAsync();
+            
+            // Use exact frontend coordinates if provided, else use Locality center
+            double calcLat = request.Latitude ?? locality.Latitude;
+            double calcLon = request.Longitude ?? locality.Longitude;
+
+            double distanceToCapitalKm = await GetDrivingDistanceToChisinauAsync(calcLat, calcLon);
+            var soilGridsData = await GetSoilGridsDataAsync(calcLat, calcLon);
+
             foreach (var crop in crops)
             {
-                var personalScore = CalculatePersonalScore(crop, locality, season, (SoilType)request.SoilTypeId);
-                var profitabilityScore = CalculateProfitabilityScore(crop, locality, season, (SoilType)request.SoilTypeId, request.SeededAreaHectares, request.BudgetMdl);
+                var personalScore = CalculatePersonalScore(crop, locality, season, (SoilType)request.SoilTypeId, soilGridsData, calcLat);
+                var profitabilityScore = CalculateProfitabilityScore(crop, locality, season, (SoilType)request.SoilTypeId, request.SeededAreaHectares, request.BudgetMdl, dieselPrice, distanceToCapitalKm, soilGridsData, calcLat);
 
                 recommendations.Add(new CropRecommendationResponseDto
                 {
@@ -97,10 +123,20 @@ namespace AgriSense.API.Services
 
             var cropScores = new List<CropScoreDto>();
 
+            // Fetch live API data once per batch
+            decimal dieselPrice = await GetDieselPriceAsync();
+            
+            // Use exact frontend coordinates if provided, else use Locality center
+            double calcLat = request.Latitude ?? locality.Latitude;
+            double calcLon = request.Longitude ?? locality.Longitude;
+
+            double distanceToCapitalKm = await GetDrivingDistanceToChisinauAsync(calcLat, calcLon);
+            var soilGridsData = await GetSoilGridsDataAsync(calcLat, calcLon);
+
             foreach (var crop in crops)
             {
-                var personalScore = CalculatePersonalScore(crop, locality, season, (SoilType)request.SoilTypeId);
-                var profitabilityScore = CalculateProfitabilityScore(crop, locality, season, (SoilType)request.SoilTypeId, request.SeededAreaHectares, request.BudgetMdl);
+                var personalScore = CalculatePersonalScore(crop, locality, season, (SoilType)request.SoilTypeId, soilGridsData, calcLat);
+                var profitabilityScore = CalculateProfitabilityScore(crop, locality, season, (SoilType)request.SoilTypeId, request.SeededAreaHectares, request.BudgetMdl, dieselPrice, distanceToCapitalKm, soilGridsData, calcLat);
 
                 cropScores.Add(new CropScoreDto
                 {
@@ -231,7 +267,7 @@ namespace AgriSense.API.Services
             return 0.6;
         }
 
-        private double CalculatePersonalScore(Crop crop, Locality locality, Season season, SoilType soilType)
+        private double CalculatePersonalScore(Crop crop, Locality locality, Season season, SoilType soilType, (double ph, double soc)? soilGridsData, double calcLat)
         {
             double likeabilityScore = crop.LikeabilityModifier * 100;
             
@@ -242,6 +278,19 @@ namespace AgriSense.API.Services
             double tempSuitability = CalculateTemperatureSuitability(crop, season);
             double soilSuitability = CalculateSoilSuitability(crop, soilType);
             
+            // Integrate SoilGrids exact chemistry if available
+            if (soilGridsData.HasValue)
+            {
+                double ph = soilGridsData.Value.ph;
+                double soc = soilGridsData.Value.soc; // Soil Organic Carbon
+                
+                bool isPhOk = ph >= crop.MinPh && ph <= crop.MaxPh;
+                bool isSocOk = soc >= crop.MinSoc; // We just need minimum organic matter
+
+                double chemistryBonus = (isPhOk ? 0.15 : -0.10) + (isSocOk ? 0.15 : -0.10);
+                soilSuitability = Math.Min(Math.Max(soilSuitability + chemistryBonus, 0.1), 1.2);
+            }
+            
             // For an amateur, bad soil is harder to fix than for a pro, so soil carries more weight.
             double environmentalScore = ((tempSuitability * 0.35) + (soilSuitability * 0.65)) * 100;
 
@@ -250,19 +299,16 @@ namespace AgriSense.API.Services
             double resilienceBonus = Math.Min(tempToleranceRange * 0.7, 15.0); 
 
             // Drought/Heat management
-            // Southern and Central regions of Moldova frequently face drought.
-            // Crops that tolerate high heat are less frustrating for home gardeners who water manually.
             double heatToleranceBonus = 0;
-            if (locality.Latitude < 47.3 && crop.MaxTemperature >= 30) 
+            if (calcLat < 47.3 && crop.MaxTemperature >= 30) 
                 heatToleranceBonus = 12;
 
             // Financial Accessibility
-            // Amateurs dislike risking high upfront money. Cheap seeds give a psychological bonus.
             double financialAccessibility = 0;
             if (crop.SeedPricePerHectareMdl < 3000)
                 financialAccessibility = 10;
             else if (crop.SeedPricePerHectareMdl > 10000)
-                financialAccessibility = -15; // Penalty for overly expensive crops for personal use
+                financialAccessibility = -15;
 
             double finalScore = (likeabilityScore * 0.20) + 
                                 (yieldSatisfaction * 0.15) + 
@@ -274,24 +320,34 @@ namespace AgriSense.API.Services
             return Math.Round(Math.Min(Math.Max(finalScore, 0), 100), 2);
         }
 
-        private double CalculateProfitabilityScore(Crop crop, Locality locality, Season season, SoilType soilType, double seededAreaHectares, decimal? budgetMdl)
+        private double CalculateProfitabilityScore(Crop crop, Locality locality, Season season, SoilType soilType, double seededAreaHectares, decimal? budgetMdl, decimal dieselPriceMdl, double distanceToCapitalKm, (double ph, double soc)? soilGridsData, double calcLat)
         {
             decimal totalSeedCost = crop.SeedPricePerHectareMdl * (decimal)seededAreaHectares;
             
-            // Limit Economy of scale: Efficiency peaks at optimal large sizes, max +20% output efficiency
             double scaleEfficiency = 1.0 + (Math.Log10(Math.Max(seededAreaHectares, 1)) * 0.06);
             scaleEfficiency = Math.Min(scaleEfficiency, 1.20); 
 
             // Fertilizer Cost Calculation
-            // High-yielding commercial crops deplete soil faster, requiring more base fertilization.
-            // Poor soil further multiplies this necessary commercial expense.
-            decimal baseFertilizerCostPerTon = 200m; // MDL per ton of expected yield
+            decimal baseFertilizerCostPerTon = 200m;
             decimal soilDeficiencyPenalty = (decimal)(1.0 - locality.AverageSoilFertility) * 3000m; 
+
+            // Commercial SoilGrids Chemical Adjustments: Needs exact chemistry
+            if (soilGridsData.HasValue)
+            {
+                double ph = soilGridsData.Value.ph;
+                double soc = soilGridsData.Value.soc;
+                
+                // If pH is vastly outside acceptable range, user MUST buy pH modifiers (Lime / Sulfur)
+                if (ph < crop.MinPh) soilDeficiencyPenalty += 1500m; // Need lime
+                if (ph > crop.MaxPh) soilDeficiencyPenalty += 1800m; // Need sulfur
+                
+                // If soil carbon is low, massive organic fertilizer required
+                if (soc < crop.MinSoc) soilDeficiencyPenalty += 2000m;
+            }
+
             decimal fertilizerCostPerHa = (baseFertilizerCostPerTon * (decimal)crop.AvgYieldPerHa) + soilDeficiencyPenalty;
             decimal totalFertilizerCost = fertilizerCostPerHa * (decimal)seededAreaHectares;
 
-            // Irrigation proxy based on heat resilience
-            // Crops that struggle in high heat require expensive irrigation during Moldova's summer
             decimal irrigationCostPerHa = crop.MaxTemperature <= 26 ? 1500m : 400m;
             decimal totalIrrigationCost = irrigationCostPerHa * (decimal)seededAreaHectares;
 
@@ -301,9 +357,15 @@ namespace AgriSense.API.Services
 
             double tempSuitability = CalculateTemperatureSuitability(crop, season);
             double soilSuitability = CalculateSoilSuitability(crop, soilType);
+            
+            if (soilGridsData.HasValue)
+            {
+                bool isOptimal = soilGridsData.Value.ph >= crop.MinPh && soilGridsData.Value.ph <= crop.MaxPh;
+                soilSuitability = isOptimal ? Math.Min(soilSuitability + 0.2, 1.0) : Math.Max(soilSuitability - 0.2, 0.1);
+            }
+
             double environmentalEfficiency = (tempSuitability * 0.5) + (soilSuitability * 0.5);
 
-            // Catastrophic Risk: Commercial operations face exponential losses if environment is deeply unsuitable
             double yieldRiskMultiplier = environmentalEfficiency < 0.65 
                 ? Math.Pow(environmentalEfficiency, 2) 
                 : environmentalEfficiency;
@@ -311,25 +373,143 @@ namespace AgriSense.API.Services
             double expectedYieldTons = crop.AvgYieldPerHa * seededAreaHectares * yieldRiskMultiplier * scaleEfficiency;
             decimal revenueFromSale = crop.ProductPricePerTonMdl * (decimal)expectedYieldTons;
 
-            // Volumetric Logistics Cost
-            // Distance to main market (Chisinau) directly decreases profit per ton.
-            // Bulky/cheap crops (e.g., Sugar Beet) suffer tremendously from long logistics compared to expensive berries.
-            double distanceToCapitalKm = Math.Sqrt(Math.Pow(locality.Latitude - 47.01, 2) + Math.Pow(locality.Longitude - 28.86, 2)) * 111.0; // approx distance in Km
-            decimal transportCostMdl = (decimal)distanceToCapitalKm * 2.5m * (decimal)expectedYieldTons; // ~2.5 MDL per Km per Ton
+            int requiredTrips = (int)Math.Max(1, Math.Ceiling(expectedYieldTons / 20.0));
+            // Transport cost = (distance / 100) * consumption * price per liter * number of trips
+            decimal transportCostPerTripMdl = (decimal)(distanceToCapitalKm / 100.0 * 35.0) * dieselPriceMdl;
+            decimal transportCostMdl = transportCostPerTripMdl * requiredTrips;
             
             decimal netProfit = revenueFromSale - totalExpenses - transportCostMdl;
 
-            // Business metric 1: Return on Investment (ROI)
             double roiPercent = totalExpenses > 0 ? (double)(netProfit / totalExpenses) * 100.0 : 0;
-            double roiScore = Math.Min(Math.Max(roiPercent / 3.0, 0), 30); // Caps at 30 points from high capital efficiency
+            double roiScore = Math.Min(Math.Max(roiPercent / 3.0, 0), 30); 
 
-            // Business metric 2: Raw Profitability Volumetric Score (Targeting ~70,000 MDL/ha net profit)
             double profitPerHectare = (double)netProfit / Math.Max(seededAreaHectares, 0.1);
-            double rawProfitScore = Math.Min(Math.Max(profitPerHectare / 70000.0 * 100.0, 0), 70); // Caps at 70 points from raw volume
+            double rawProfitScore = Math.Min(Math.Max(profitPerHectare / 70000.0 * 100.0, 0), 70); 
 
             double finalScore = (roiScore + rawProfitScore) * budgetConstraintMultiplier;
 
             return Math.Round(Math.Min(Math.Max(finalScore, 0), 100), 2);
+        }
+
+        private async Task<(double ph, double soc)?> GetSoilGridsDataAsync(double lat, double lon)
+        {
+            // Cache by coordinates rounded to ~11km grid (1 decimal place) to avoid spamming SoilGrids API
+            string cacheKey = $"soilgrids_{Math.Round(lat, 1)}_{Math.Round(lon, 1)}";
+            
+            return await _cache.GetOrCreateAsync(cacheKey, async entry => 
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(30); // Soil data rarely changes
+                
+                try
+                {
+                    var client = _httpClientFactory.CreateClient();
+                    string url = $"https://rest.isric.org/soilgrids/v2.0/properties/query?lon={lon.ToString(System.Globalization.CultureInfo.InvariantCulture)}&lat={lat.ToString(System.Globalization.CultureInfo.InvariantCulture)}&property=phh2o&property=soc&depth=0-5cm&value=mean";
+                    
+                    var response = await client.GetAsync(url);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var json = await response.Content.ReadAsStringAsync();
+                        using var doc = JsonDocument.Parse(json);
+                        
+                        double ph = 6.5;
+                        double soc = 200;
+
+                        var layers = doc.RootElement.GetProperty("properties").GetProperty("layers");
+                        foreach (var layer in layers.EnumerateArray())
+                        {
+                            string name = layer.GetProperty("name").GetString();
+                            var depths = layer.GetProperty("depths");
+                            if (depths.GetArrayLength() > 0)
+                            {
+                                var meanValue = depths[0].GetProperty("values").GetProperty("mean").GetDouble();
+                                if (name == "phh2o") ph = meanValue / 10.0; // API returns pH * 10
+                                if (name == "soc") soc = meanValue; // dg/kg
+                            }
+                        }
+                        
+                        return ((double ph, double soc)?)(ph, soc);
+                    }
+                }
+                catch (Exception) { /* Fail silently, fallback to defaults or region data */ }
+                
+                return null;
+            });
+        }
+
+        private async Task<decimal> GetDieselPriceAsync()
+        {
+            string cacheKey = "diesel_price_mdl";
+            
+            return await _cache.GetOrCreateAsync(cacheKey, async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12); // Prices change daily
+
+                try
+                {
+                    var client = _httpClientFactory.CreateClient();
+                    // Onetime scrape ANRE homepage
+                    var html = await client.GetStringAsync("https://anre.md/");
+                    // Look for Motorina section and the first lowprice class value
+                    var match = Regex.Match(html, @"(?si)Motorin[?a].*?<h6[^>]*class=""[^""]*lowprice[^""]*""[^>]*>\s*([\d\.]+)\s*MDL");
+                    if (match.Success && decimal.TryParse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out decimal price))
+                    {
+                        return price; 
+                    }
+                }
+                catch (Exception) { /* Ensure system doesn't crash on scrape fail */ }
+                
+                return 22.50m; // Default realistic fallback if ANRE is down
+            });
+        }
+
+        private async Task<double> GetDrivingDistanceToChisinauAsync(double lat, double lon)
+        {
+            // Cache by exact coordinates (rounded to 3 decimals, ~110 meters) to avoid blowing up Mapbox rate limits
+            string cacheKey = $"mapbox_{Math.Round(lat, 3)}_{Math.Round(lon, 3)}";
+            
+            return await _cache.GetOrCreateAsync(cacheKey, async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(7); // Routes rarely change
+
+                try
+                {
+                    string apiKeyPath = "secrets/mapbox.txt";
+                    string apiKey = string.Empty;
+                    if (System.IO.File.Exists(apiKeyPath))
+                    {
+                        apiKey = await System.IO.File.ReadAllTextAsync(apiKeyPath);
+                    }
+                    else
+                    {
+                        apiKey = _configuration["Mapbox:ApiKey"] ?? string.Empty;
+                    }
+
+                    apiKey = apiKey.Trim();
+                    if (!string.IsNullOrWhiteSpace(apiKey))
+                    {
+                        var client = _httpClientFactory.CreateClient();
+                        // Connect to Mapbox Directions API V5
+                        string url = $"https://api.mapbox.com/directions/v5/mapbox/driving/{lon.ToString(System.Globalization.CultureInfo.InvariantCulture)},{lat.ToString(System.Globalization.CultureInfo.InvariantCulture)};28.86,47.01?access_token={apiKey}";
+                        
+                        var response = await client.GetAsync(url);
+                        if (response.IsSuccessStatusCode)
+                        {
+                            var json = await response.Content.ReadAsStringAsync();
+                            using var doc = JsonDocument.Parse(json);
+                            if (doc.RootElement.TryGetProperty("routes", out var routes) && routes.GetArrayLength() > 0)
+                            {
+                                // Mapbox returns distance in meters, convert to KMs
+                                var distanceMeters = routes[0].GetProperty("distance").GetDouble();
+                                return distanceMeters / 1000.0;
+                            }
+                        }
+                    }
+                }
+                catch (Exception) { /* Ensure system doesn't crash */ }
+                
+                // Fallback: Haversine distance approximation mathematically
+                return Math.Sqrt(Math.Pow(lat - 47.01, 2) + Math.Pow(lon - 28.86, 2)) * 111.0;
+            });
         }
     }
 }

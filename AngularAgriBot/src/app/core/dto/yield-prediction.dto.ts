@@ -1,4 +1,5 @@
 export interface YieldPredictionRequestDto {
+  userId?: string;
   cropId: number;
   localityId: number;
   seasonId: number;

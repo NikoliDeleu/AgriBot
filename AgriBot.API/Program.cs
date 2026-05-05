@@ -14,6 +14,9 @@ builder.Services.AddRouting(options =>
     options.LowercaseQueryStrings = false;
 });
 
+// Add MemoryCache for API Rate Limiting protection
+builder.Services.AddMemoryCache();
+
 builder.Services.AddDbContext<AgriSenseDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")

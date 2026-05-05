@@ -8,6 +8,7 @@ import { LocalityDto } from '../../core/dto/locality.dto';
 import { SeasonDto } from '../../core/dto/season.dto';
 import { YieldPredictionResponseDto } from '../../core/dto/yield-prediction.dto';
 import { YieldPredictionApiService } from '../../core/services/yield-prediction-api.service';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-predictii-page',
@@ -41,6 +42,7 @@ export class PredictiiPageComponent implements OnInit {
 
   constructor(
     private readonly yieldPredictionApiService: YieldPredictionApiService,
+    private readonly authService: AuthService,
     private readonly cdr: ChangeDetectorRef
   ) {}
 
@@ -59,6 +61,7 @@ export class PredictiiPageComponent implements OnInit {
     this.result = null;
 
     this.yieldPredictionApiService.predict({
+      userId: this.authService.getUserId() ?? undefined,
       cropId: this.cropId,
       localityId: this.localityId,
       seasonId: this.seasonId,
