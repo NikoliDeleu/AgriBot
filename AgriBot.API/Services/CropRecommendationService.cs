@@ -447,18 +447,66 @@ namespace AgriSense.API.Services
                 try
                 {
                     var client = _httpClientFactory.CreateClient();
-                    // Onetime scrape ANRE homepage
-                    var html = await client.GetStringAsync("https://anre.md/");
-                    // Look for Motorina section and the first lowprice class value
-                    var match = Regex.Match(html, @"(?si)Motorin[?a].*?<h6[^>]*class=""[^""]*lowprice[^""]*""[^>]*>\s*([\d\.]+)\s*MDL");
-                    if (match.Success && decimal.TryParse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out decimal price))
+                    client.Timeout = TimeSpan.FromSeconds(10);
+                    
+                    // Use the proper ANRE API endpoint with api subdomain
+                    var response = await client.GetAsync("https://api.ecarburanti.anre.md/public/");
+                    
+                    if (response.IsSuccessStatusCode)
                     {
-                        return price; 
+                        var json = await response.Content.ReadAsStringAsync();
+                        using var doc = JsonDocument.Parse(json);
+                        
+                        var motorinaPrices = new List<decimal>();
+                        
+                        // Parse the array of stations and collect diesel prices
+                        if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                        {
+                            foreach (var station in doc.RootElement.EnumerateArray())
+                            {
+                                // Only consider active stations (station_status == 1)
+                                if (station.TryGetProperty("station_status", out var statusEl) && statusEl.GetInt32() == 1)
+                                {
+                                    // Extract diesel (motorina) price if available
+                                    if (station.TryGetProperty("diesel", out var dieselEl))
+                                    {
+                                        try
+                                        {
+                                            // Handle different formats: number, string with comma separator
+                                            decimal dieselPrice = dieselEl.ValueKind switch
+                                            {
+                                                JsonValueKind.Number when dieselEl.TryGetDecimal(out decimal d) => d,
+                                                JsonValueKind.Number when dieselEl.TryGetDouble(out double dbl) => (decimal)dbl,
+                                                // Handle string with comma as decimal separator (common in EU locales)
+                                                JsonValueKind.String => decimal.Parse(
+                                                    dieselEl.GetString()?.Replace(",", ".") ?? "0", 
+                                                    System.Globalization.CultureInfo.InvariantCulture),
+                                                _ => 0m
+                                            };
+                                            
+                                            if (dieselPrice > 0)
+                                                motorinaPrices.Add(dieselPrice);
+                                        }
+                                        catch { /* Skip invalid prices */ }
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Get unique prices and sort to find the lowest
+                        if (motorinaPrices.Count > 0)
+                        {
+                            var uniquePrices = motorinaPrices.Distinct().OrderBy(p => p).ToList();
+                            return uniquePrices.First(); // Return the lowest unique price
+                        }
                     }
                 }
-                catch (Exception) { /* Ensure system doesn't crash on scrape fail */ }
+                catch (Exception ex) 
+                { 
+                    System.Diagnostics.Debug.WriteLine($"ANRE API error: {ex.Message}");
+                }
                 
-                return 22.50m; // Default realistic fallback if ANRE is down
+                return 22.50m; // Default realistic fallback if ANRE API is down
             });
         }
 
