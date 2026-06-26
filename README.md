@@ -1,98 +1,120 @@
-## 1. Titlul proiectului
+\# AgriBot — AI-Powered Agricultural Advisory Platform
 
-Dezvoltarea unei platforme inteligente pentru consultanță și predicții agricole
-(Development of an Intelligent Platform for Agricultural Consultation and Predictive Analytics)
 
-Autor: Deleu Nicoleta
-Universitatea Tehnică a Moldovei
-Facultatea Calculatoare, Informatică și Microelectronică
-Specialitatea: Tehnologia Informației
 
----
+> Bachelor's thesis project · Technical University of Moldova · Information Technology
 
-## 2. Scopul proiectului
 
-**AgriBot** este o platformă inteligentă destinată fermierilor, care oferă suport decizional prin integrarea:
 
-- unui **Chatbot agricol** bazat pe NLP  
-- unui **modul de recomandare strategică a culturilor**   
+AgriBot helps small and medium farmers make data-driven decisions — what to plant, when, and where — by combining an NLP chatbot, a crop-recommendation engine, and live environmental data (weather, soil, geolocation) into a single advisory platform.
 
-Scopul principal al sistemului este **reducerea incertitudinii decizionale în agricultură** prin furnizarea de recomandări personalizate bazate pe:
 
-- date climatice  
-- caracteristici pedologice  
-- obiectivele utilizatorului  
-- bugetul disponibil  
-- localizarea geografică  
 
-Platforma este concepută pentru **fermierii mici și mijlocii** și urmărește:
+\## What it does
 
-- optimizarea resurselor  
-- reducerea riscurilor investiționale  
-- digitalizarea procesului agricol  
-- creșterea eficienței producției  
 
----
 
-## 3. Tehnologii utilizate
+\- \*\*Conversational AI advisor\*\* — farmers ask questions in natural language and get recommendations tailored to their crops, budget, and location
 
-Acest proiect utilizează următoarele tehnologii principale pentru a asigura o arhitectură modernă și eficientă:
+\- \*\*Crop recommendation engine\*\* — suggests strategies based on climate data, soil characteristics, user goals, and available budget
 
-- **Frontend:** Angular – pentru crearea unei interfețe interactive și responsive, care permite utilizatorilor să interacționeze ușor cu aplicația.
-- **Backend:** .NET – pentru logica de afaceri, gestionarea cererilor HTTP și comunicarea securizată între client și server.
-- **Baza de date:** Microsoft SQL Server (MSSQL) – pentru stocarea și gestionarea datelor aplicației într-un mod structurat și fiabil.
+\- \*\*Offline-capable AI\*\* — runs a local LLM (Llama 3.2 via Ollama) instead of depending on a cloud API, so the advisory chatbot keeps working without an internet connection
 
-Aceste tehnologii lucrează împreună pentru a oferi o experiență coerentă și performantă utilizatorilor aplicației.
+\- \*\*Live external data integrations\*\* — OpenWeatherMap (weather), SoilGrids (soil), Mapbox (geolocation/mapping)
 
----
+\- \*\*Notifications\*\* — SendGrid (email) and Telegram alerts for time-sensitive recommendations
 
-## 4. Instrucțiuni de rulare
+\- \*\*Authentication \& user profiles\*\* — JWT-based auth, role management, user history
 
-1. Modifică **connection string** în fișierul de configurare pentru a te conecta la baza de date.
-2. Actualizează baza de date utilizând **EF Core**.
-3. Pornește **.NET API** în Visual Studio.
-4. Deschide terminalul **Node.js**, navighează în directorul rădăcină al aplicației **Angular** și rulează comanda: "ng serve"
-5. Deschide aplicația în browser la adresa: http://localhost:4200
 
----
 
-## 5. Arhitectura aplicației AgriBot
+\## Architecture
 
-AgriBot este construit pe o **arhitectură stratificată și modulară**, care separă clar responsabilitățile fiecărui component și facilitează scalabilitatea, mentenanța și integrarea serviciilor externe.
+Angular (frontend)  ─▶  .NET Web API (backend)  ─▶  NLP layer ─▶ ML recommendation engine
 
-### 1. Strat prezentare (Frontend)
-- Implementat cu **Angular**.  
-- Responsabil de interfața utilizatorului, formulare, vizualizarea datelor și interacțiunea cu chatbotul.  
-- Gestionarea **routing-ului**, **componentelor UI**, și afișarea rezultatelor generate de backend.  
 
-### 2. Strat logică aplicație (Backend)
-- Implementat cu **.NET Web API**.  
-- Procesarea cererilor HTTP de la frontend și orchestrarea fluxului de date între module.  
-- Gestionarea autentificării, autorizării și securității aplicației.  
-- Comunicarea cu modulul NLP și ML pentru generarea recomandărilor.  
 
-### 3. Strat NLP (Procesarea limbajului natural)
-- Analizează mesajele utilizatorului prin chatbot.  
-- Identifică intenția și extrage entitățile relevante (de exemplu, tipul culturii, localizarea, bugetul).  
-- Returnează structuri de date standardizate către backend pentru procesare suplimentară.  
+│
 
-### 4. Strat ML Engine (Recomandări și analiză)
-- Primește date de la backend și NLP.  
-- Folosește modele de machine learning pentru a genera recomandări personalizate de culturi și strategii agricole.  
-- Ia în considerare date climatice, pedologice și obiectivele utilizatorului.  
 
-### 5. Strat date (Baza de date)
-- **Microsoft SQL Server (MSSQL)**.  
-- Stocarea permanentă a datelor despre utilizatori, parcele, recomandări și istoricul interacțiunilor.  
-- Suport pentru operațiuni tranzacționale și interogări complexe.  
 
----
+▼
 
-Această arhitectură stratificată permite:
 
-- **Separarea responsabilităților** între frontend, backend și modulele de analiză.  
-- **Scalabilitate** și extindere facilă a sistemului.  
-- **Integrare modulară** a serviciilor externe (IoT, GIS, API-uri meteo).  
-- **Mentenanță simplificată** și actualizări independente ale fiecărui strat.
 
+SQL Server (persistence)
+
+
+
+│
+
+
+
+┌─────────────────┼─────────────────┐
+
+
+
+OpenWeatherMap      SoilGrids          Ollama (local LLM)
+
+A layered, modular architecture: the frontend handles UI/UX and chatbot interaction, the backend orchestrates requests and security, an NLP layer extracts intent and entities from user messages, and an ML engine turns environmental + user data into a recommendation.
+
+
+
+\## Tech stack
+
+
+
+| Layer | Technology |
+
+|---|---|
+
+| Frontend | Angular |
+
+| Backend | .NET Web API (C#) |
+
+| Database | Microsoft SQL Server (EF Core) |
+
+| AI / LLM | Ollama (Llama 3.2) — local inference |
+
+| External APIs | OpenWeatherMap · SoilGrids · Mapbox · SendGrid · Telegram Bot API |
+
+
+
+\## Running locally
+
+
+
+1\. Set up the database connection string and the JWT secret key (see `appsettings.json` — use environment variables or .NET User Secrets, do \*\*not\*\* commit real values)
+
+2\. Apply migrations with EF Core: `dotnet ef database update`
+
+3\. Run the API: `dotnet run` (from `AgriBot.API/`)
+
+4\. Install frontend dependencies and run the dev server:
+
+cd AngularAgriBot
+
+
+
+npm install
+
+
+
+ng serve
+
+
+
+5\. Open `http://localhost:4200`
+
+
+
+> \*\*Note on secrets:\*\* API keys for SendGrid, Telegram, OpenWeatherMap, and Mapbox are read from a local `secrets/` folder, which is git-ignored. You'll need your own keys to run the notification and mapping features end-to-end.
+
+
+
+\## Author
+
+
+
+\*\*Nicoleta Deleu\*\* — \[LinkedIn](https://www.linkedin.com/in/nicoleta-deleu-420b77326/) · \[GitHub](https://github.com/NikoliDeleu)
 
